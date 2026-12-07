@@ -1,4 +1,2 @@
-# Retirement Control Centre
-
-Upload these files to a GitHub repository and import into Vercel.
-Entry file: index.html
+# Retirement Control Centre v1.1
+Upload contents to GitHub and deploy with Vercel.
