@@ -1,6 +1,6 @@
-# Retirement Control Centre v2.1
+# Retirement Control Centre v2.2
 
-## Added in v2.1
+## Added in v2.2
 - Automated cumulative inflation when official baseline and latest CPI index values are available.
 - Baseline CPI index and latest CPI index inputs.
 - One-click baseline CPI capture.
@@ -16,3 +16,11 @@ Replace all existing repository files and upload the `api` folder. Commit to Git
 
 ## Storage
 Values remain browser-local and do not yet synchronise across devices.
+
+## Added in v2.2
+- Monthly cash-flow calculation.
+- Other monthly income and opening spending-account balance.
+- Optional inclusion of estimated monthly net term-deposit interest.
+- Editable percentage of positive monthly surplus rolled into the term deposit.
+- Projected next deposit balance, retained cash and deficit.
+- Explanatory notes about 32-day deposit timing and annual-rate approximation.
