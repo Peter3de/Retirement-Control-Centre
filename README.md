@@ -1,5 +1,7 @@
-# Retirement Control Centre v2.3
+# Retirement Control Centre v2.4
 
-Adds explicit opening-deposit allocation. Total funds allocated to Türkiye are converted to TRY, then apartment, vehicle, furnishings/setup, one-off costs and accessible cash reserve are deducted. The remainder is the proposed opening term deposit. “Apply proposed opening deposit” sets the current deposit, deposit baseline, matching purchased assets and spending cash reserve.
-
-Also includes official currency/CPI functions, cumulative inflation, editable monthly expenses, monthly surplus rollover and explainable alerts. Upload all files and the api folder to GitHub.
+- Setup creates both current assets and a locked day-one baseline.
+- Baseline is hidden in an Advanced details panel with a warning and lock control.
+- Current assets are the only values normally updated.
+- Separate total-net-worth and investable-capital comparisons and purchasing-power indices.
+- Opening-deposit allocation, monthly rollover, automated currency/CPI functions and bank-neutral deposit monitoring retained.
