@@ -1,7 +1,5 @@
-# Retirement Control Centre v2.4
+# Retirement Control Centre v2.5
 
-- Setup creates both current assets and a locked day-one baseline.
-- Baseline is hidden in an Advanced details panel with a warning and lock control.
-- Current assets are the only values normally updated.
-- Separate total-net-worth and investable-capital comparisons and purchasing-power indices.
-- Opening-deposit allocation, monthly rollover, automated currency/CPI functions and bank-neutral deposit monitoring retained.
+Redesigned responsive blue dashboard with custom icon, copyright notice, mobile bottom navigation and a Print report button. The print action creates an A4-friendly retirement report and opens the browser print dialogue for printing or saving as PDF.
+
+Upload all files and the api folder to the GitHub repository root.
