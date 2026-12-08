@@ -1,16 +1,18 @@
-# Retirement Control Centre v2.0
+# Retirement Control Centre v2.1
 
-## New automation
-- Daily official AUD/TRY, USD/TRY and EUR/TRY conversion rates via a Vercel serverless function.
-- Official Turkish annual CPI retrieval via a serverless function.
-- One automatic check per 24 hours, plus a manual refresh button.
-- Last successful values are cached in the browser.
-- Manual fallback remains available.
-- Adds total funds allocated to Türkiye and capital reconciliation.
-- Bank name remains fully editable.
+## Added in v2.1
+- Automated cumulative inflation when official baseline and latest CPI index values are available.
+- Baseline CPI index and latest CPI index inputs.
+- One-click baseline CPI capture.
+- Manual fallback when the official page does not expose a parseable index.
+- Explanation notes for cumulative inflation, capital reconciliation, baselines, deposits, currency monitoring and vehicle replacement.
+- Preserves automated official currency conversion and annual Turkish CPI from v2.0.
+
+## Cumulative inflation
+The app uses `(latest CPI index / baseline CPI index - 1) * 100`. Set the baseline CPI index when retirement begins. If no index is available, set cumulative inflation to 0% on the baseline date and maintain it manually until the feed supplies both index values.
 
 ## Deploy
-Upload all files and the `api` folder to the root of the GitHub repository. Vercel detects Node serverless functions automatically. No API key is required for these two public official endpoints.
+Replace all existing repository files and upload the `api` folder. Commit to GitHub; Vercel should redeploy automatically.
 
-## Notes
-The CPI parser depends on the official page structure. If that structure changes, the dashboard safely preserves the prior/manual value and displays an unavailable warning. Values remain browser-local and do not yet synchronise between devices.
+## Storage
+Values remain browser-local and do not yet synchronise across devices.
