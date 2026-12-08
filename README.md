@@ -1,5 +1,9 @@
-# Retirement Control Centre v1.3
+# Retirement Control Centre v1.4
 
-Fixes misleading alerts by using like-for-like baseline assets, adding current vehicle and furnishings values, separating total net worth from investable assets, using independent explainable alert cards, showing baseline incomplete instead of false red, and providing a pre-retirement grace state. Also includes monthly snapshots and CSV export.
+Bank-neutral retirement monitoring dashboard. The bank or financial institution name is editable and no bank is hard-coded. Includes editable monthly expenses, matching asset baselines, independent alerts, multi-currency monitoring and five-year vehicle replacement planning.
 
-Upload all files to the root of your GitHub repository. Vercel will redeploy automatically after commit. This version still stores data locally in each browser and does not synchronise devices.
+## Deploy
+Replace the files in the root of your GitHub repository, commit, and Vercel will redeploy automatically.
+
+## Storage
+Values are stored in the current browser only and do not yet synchronise between devices.
