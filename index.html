@@ -1,1 +1,63 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Retirement Control Centre v1.1</title><link rel="stylesheet" href="style.css"></head><body><div class="container"><h1>Retirement Control Centre v1.1</h1><div class="grid"><div class="card"><h2>Assets</h2><label>Apartment Value</label><div class="input-group"><span class="currency currency-try">TRY</span><input id="apartment" type="text" value="13000000"></div><label>TRY Deposits</label><div class="input-group"><span class="currency currency-try">TRY</span><input id="deposits" type="text" value="18400000"></div><label>Gold Holdings</label><div class="input-group"><span class="currency currency-try">TRY</span><input id="gold" type="text" value="0"></div><label>AUD Holdings</label><div class="input-group"><span class="currency currency-aud">AUD</span><input id="aud" type="text" value="0"></div></div><div class="card"><h2>Retirement Metrics</h2><label>Baseline Net Worth</label><div class="input-group"><span class="currency currency-try">TRY</span><input id="baseline" type="text" value="33798000"></div><label>Cumulative Inflation</label><div class="input-group"><span class="currency currency-percent">%</span><input id="cumInflation" type="number" value="0"></div><label>Deposit Rate</label><div class="input-group"><span class="currency currency-percent">%</span><input id="depositRate" type="number" value="36"></div><label>Turkish Inflation</label><div class="input-group"><span class="currency currency-percent">%</span><input id="inflationRate" type="number" value="31"></div></div><div class="card"><h2>Income & Expenses</h2><label>Annual Expenses</label><div class="input-group"><span class="currency currency-try">TRY</span><input id="expenses" type="text" value="1638000"></div><label>Wife Annual Income</label><div class="input-group"><span class="currency currency-try">TRY</span><input id="wifeIncome" type="text" value="0"></div></div><div class="card"><h2>Status</h2><div id="status"></div></div><div class="card"><h2>Analysis</h2><div id="analysis"></div></div></div></div><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f172a"><title>Retirement Control Centre v1.2</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><main class="shell">
+<header><div><p class="eyebrow">PERSONAL RETIREMENT MONITOR</p><h1>Retirement Control Centre</h1><p>Editable monthly budget, five-year vehicle planning and multi-currency risk monitoring.</p></div><button id="reset" type="button" class="secondary">Reset defaults</button></header>
+<section class="hero" aria-live="polite">
+<div><span>Overall status</span><strong id="overallStatus">—</strong></div>
+<div><span>Current net worth</span><strong id="currentWorthOut">—</strong></div>
+<div><span>Purchasing power index</span><strong id="ppiOut">—</strong></div>
+<div><span>Monthly expenses</span><strong id="monthlyOut">—</strong></div>
+</section>
+<div class="grid">
+<section class="card"><h2>Assets and baseline</h2>
+<label for="apartment">Apartment value</label><div class="input-group"><span class="unit try">TRY</span><input id="apartment" class="money try-money" inputmode="decimal" value="13000000"></div>
+<label for="deposits">TRY term deposits</label><div class="input-group"><span class="unit try">TRY</span><input id="deposits" class="money try-money" inputmode="decimal" value="18400000"></div>
+<label for="gold">Gold holdings, current TRY value</label><div class="input-group"><span class="unit try">TRY</span><input id="gold" class="money try-money" inputmode="decimal" value="0"></div>
+<label for="audHoldings">AUD holdings</label><div class="input-group"><span class="unit aud">AUD</span><input id="audHoldings" class="money aud-money" inputmode="decimal" value="0"></div>
+<label for="baseline">Initial net-worth baseline</label><div class="input-group"><span class="unit try">TRY</span><input id="baseline" class="money try-money" inputmode="decimal" value="33798000"></div>
+<label for="cumInflation">Cumulative inflation since baseline</label><div class="input-group"><span class="unit pct">%</span><input id="cumInflation" class="number" type="number" step="0.1" value="0"></div>
+</section>
+<section class="card expenses"><h2>Monthly expenses</h2><label for="water">Water</label><div class="input-group"><span class="unit try">TRY</span><input id="water" class="money try-money expense" inputmode="decimal" value="1000" aria-label="Water in Turkish lira per month"></div>
+<label for="electricity">Electricity</label><div class="input-group"><span class="unit try">TRY</span><input id="electricity" class="money try-money expense" inputmode="decimal" value="2000" aria-label="Electricity in Turkish lira per month"></div>
+<label for="gas">Gas / natural gas</label><div class="input-group"><span class="unit try">TRY</span><input id="gas" class="money try-money expense" inputmode="decimal" value="0" aria-label="Gas / natural gas in Turkish lira per month"></div>
+<label for="internet">Internet</label><div class="input-group"><span class="unit try">TRY</span><input id="internet" class="money try-money expense" inputmode="decimal" value="1000" aria-label="Internet in Turkish lira per month"></div>
+<label for="phones">Phones</label><div class="input-group"><span class="unit try">TRY</span><input id="phones" class="money try-money expense" inputmode="decimal" value="2000" aria-label="Phones in Turkish lira per month"></div>
+<label for="aidat">Aidat</label><div class="input-group"><span class="unit try">TRY</span><input id="aidat" class="money try-money expense" inputmode="decimal" value="5500" aria-label="Aidat in Turkish lira per month"></div>
+<label for="petrol">Petrol</label><div class="input-group"><span class="unit try">TRY</span><input id="petrol" class="money try-money expense" inputmode="decimal" value="5000" aria-label="Petrol in Turkish lira per month"></div>
+<label for="shopping">Shopping / groceries</label><div class="input-group"><span class="unit try">TRY</span><input id="shopping" class="money try-money expense" inputmode="decimal" value="45000" aria-label="Shopping / groceries in Turkish lira per month"></div>
+<label for="clothing">Clothing</label><div class="input-group"><span class="unit try">TRY</span><input id="clothing" class="money try-money expense" inputmode="decimal" value="5000" aria-label="Clothing in Turkish lira per month"></div>
+<label for="school">Oliver school</label><div class="input-group"><span class="unit try">TRY</span><input id="school" class="money try-money expense" inputmode="decimal" value="45000" aria-label="Oliver school in Turkish lira per month"></div>
+<label for="health">Health insurance</label><div class="input-group"><span class="unit try">TRY</span><input id="health" class="money try-money expense" inputmode="decimal" value="10000" aria-label="Health insurance in Turkish lira per month"></div>
+<label for="dining">Dining out</label><div class="input-group"><span class="unit try">TRY</span><input id="dining" class="money try-money expense" inputmode="decimal" value="10000" aria-label="Dining out in Turkish lira per month"></div>
+<label for="personal">Personal care</label><div class="input-group"><span class="unit try">TRY</span><input id="personal" class="money try-money expense" inputmode="decimal" value="5000" aria-label="Personal care in Turkish lira per month"></div>
+<label for="other">Other monthly expenses</label><div class="input-group"><span class="unit try">TRY</span><input id="other" class="money try-money expense" inputmode="decimal" value="0" aria-label="Other monthly expenses in Turkish lira per month"></div><div class="totals"><p><span>Monthly total</span><strong id="expenseMonthly">—</strong></p><p><span>Annual total</span><strong id="expenseAnnual">—</strong></p></div></section>
+<section class="card"><h2>Income and deposit health</h2>
+<label for="wifeIncome">Wife's monthly net income</label><div class="input-group"><span class="unit try">TRY</span><input id="wifeIncome" class="money try-money" inputmode="decimal" value="0"></div>
+<label for="depositRate">32-day deposit annual rate</label><div class="input-group"><span class="unit pct">%</span><input id="depositRate" class="number" type="number" step="0.1" value="36"></div>
+<label for="inflationRate">Annual Turkish inflation</label><div class="input-group"><span class="unit pct">%</span><input id="inflationRate" class="number" type="number" step="0.1" value="31"></div>
+<label for="withholding">Deposit withholding / tax assumption</label><div class="input-group"><span class="unit pct">%</span><input id="withholding" class="number" type="number" step="0.1" value="0"></div>
+<div class="results" id="depositResults"></div></section>
+<section class="card"><h2>Currency monitor</h2><p class="hint">AUD is the primary personal benchmark. USD and EUR are supporting stress indicators.</p>
+<label for="audTry">AUD/TRY</label><div class="input-group"><span class="unit fx">RATE</span><input id="audTry" class="number" type="number" step="0.0001" value="33.5"></div>
+<label for="usdTry">USD/TRY</label><div class="input-group"><span class="unit fx">RATE</span><input id="usdTry" class="number" type="number" step="0.0001" value="50.9"></div>
+<label for="eurTry">EUR/TRY</label><div class="input-group"><span class="unit fx">RATE</span><input id="eurTry" class="number" type="number" step="0.0001" value="55.3"></div>
+<label for="audTryBase">Baseline AUD/TRY</label><div class="input-group"><span class="unit fx">RATE</span><input id="audTryBase" class="number" type="number" step="0.0001" value="33.5"></div>
+<label for="usdTryBase">Baseline USD/TRY</label><div class="input-group"><span class="unit fx">RATE</span><input id="usdTryBase" class="number" type="number" step="0.0001" value="50.9"></div>
+<label for="eurTryBase">Baseline EUR/TRY</label><div class="input-group"><span class="unit fx">RATE</span><input id="eurTryBase" class="number" type="number" step="0.0001" value="55.3"></div>
+<div class="results" id="currencyResults"></div></section>
+<section class="card"><h2>Vehicle replacement plan</h2>
+<label for="currentAge">Current age</label><div class="input-group"><span class="unit years">YEARS</span><input id="currentAge" class="number" type="number" value="61"></div>
+<label for="vehicleCost">Replacement vehicle cost today</label><div class="input-group"><span class="unit aud">AUD</span><input id="vehicleCost" class="money aud-money" inputmode="decimal" value="73000"></div>
+<label for="vehicleInterval">Replacement interval</label><div class="input-group"><span class="unit years">YEARS</span><input id="vehicleInterval" class="number" type="number" min="1" value="5"></div>
+<label for="tradeIn">Expected trade-in value</label><div class="input-group"><span class="unit pct">%</span><input id="tradeIn" class="number" type="number" step="0.1" value="35"></div>
+<label for="vehicleInflation">Annual vehicle-price inflation</label><div class="input-group"><span class="unit pct">%</span><input id="vehicleInflation" class="number" type="number" step="0.1" value="3"></div>
+<label for="vehicleFund">Current vehicle replacement fund</label><div class="input-group"><span class="unit aud">AUD</span><input id="vehicleFund" class="money aud-money" inputmode="decimal" value="0"></div>
+<div class="results" id="vehicleResults"></div></section>
+<section class="card"><h2>Decision summary</h2><div class="results" id="decisionResults"></div><p class="disclaimer">Planning tool only. Review tax, legal, deposit-protection and investment decisions with qualified advisers in Australia and Türkiye.</p></section>
+</div><footer>Values save automatically in this browser. They do not synchronise between devices in this version.</footer>
+</main><script src="app.js"></script></body></html>
