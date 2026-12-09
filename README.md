@@ -1,5 +1,9 @@
-## Retirement Control Centre v4.0
+## Retirement Control Centre v4.1 — Türkiye Edition
 
-Includes validation and transparency checks, installable PWA/offline support, backup/restore, and encrypted cross-device cloud sync.
+**Multi-Currency Retirement & Purchasing-Power Monitor**
 
-For cloud sync, connect an Upstash Redis integration to the Vercel project so `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are available, then redeploy.
+Türkiye Edition monitors TRY term deposits, expenses, inflation-adjusted purchasing power, gold, and AUD/USD/EUR reserves. It retains the v4.0 validation, backup/restore, offline PWA and encrypted cross-device cloud-sync features.
+
+Cloud sync accepts either the current Upstash variables (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) or the legacy Vercel KV variables (`KV_REST_API_URL`, `KV_REST_API_TOKEN`).
+
+This is an independent personal planning and monitoring tool, not financial, tax, legal or investment advice.
