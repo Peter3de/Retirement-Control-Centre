@@ -1,19 +1,10 @@
-## Retirement Control Centre v3.0
+# Retirement Control Centre v3.1
 
-Built directly from the complete audited v2.9 source package.
+Adds selectable deposit terms, gold calculator, AUD/USD/EUR holdings, and TRY-versus-USD safety-net monitoring with stress testing and print reporting.
 
-Retains:
-- Selectable deposit terms and 360/365-day basis
-- Audited deposit calculations
-- Gold calculator
-- AUD, USD and EUR holdings
-- TRY-versus-USD safety-net monitoring
-- Dashboard and print reporting
+- Dashboard current assets now lists Gold, AUD, USD and EUR holdings with TRY equivalents. Vehicle replacement plan and its print-report section have been removed; the current vehicle remains part of personal assets.
 
-v3.0 correction:
-- Removes the unsafe near-zero fallback from the USD stress calculation
-- Rejects blank, zero, negative and out-of-range stress rates
-- Shows current and maturity USD values at the assumed stress rate
-- Uses clearer stress-analysis labels
+- Calculation audit: corrected 360/365 annualised interest and monthly equivalent, corrected reset checkbox defaults, gold holdings now receive spot market value rather than purchase cost, expanded printed foreign-assets and deposit-term details, and baseline-dependent indicators now show as not established.
 
-Upload all root files and the complete `api` folder to the GitHub repository root.
+- Mobile navigation now includes separate Currency & CPI and Settings buttons.
+- USD stress-rate validation retained.
