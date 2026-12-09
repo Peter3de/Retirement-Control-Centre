@@ -5,4 +5,4 @@
 
 .input-wrap.usd i{background:#356e3d}.input-wrap.eur i{background:#1f4b99}.input-wrap.gold i{background:#9a6b00;min-width:64px}.gold-panel{grid-column:1/-1}.gold-status{display:flex;justify-content:space-between;background:#fff8dc;padding:10px;border-radius:9px}.usd-safety-panel h2{background:linear-gradient(90deg,#103f80,#1f6fb5)}.safety-good{color:#16803c}.safety-warn{color:#a46b00}.safety-bad{color:#bf3434}
 
-@media(max-width:430px){.bottom-nav span{font-size:.58rem}.bottom-nav button{padding:5px 1px}}
+.tool-card{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#eef6fc}.tool-card h3{margin-top:0}.file-button{display:inline-block;padding:10px 13px;border-radius:9px;background:#dcebf7;color:#174468;font-weight:700;cursor:pointer}.file-button input{display:none}.sync-status{font-weight:700}.sync-status.ok{color:#14733a}.sync-status.error{color:#b33131}.check-ok{color:#14733a}.check-warn{color:#a46b00}@media(max-width:430px){.bottom-nav span{font-size:.58rem}.bottom-nav button{padding:5px 1px}}
