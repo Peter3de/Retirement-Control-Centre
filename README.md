@@ -1,4 +1,4 @@
-## Retirement Control Centre v4.1 — Türkiye Edition
+## Retirement Control Centre v4.2 — Türkiye Edition
 
 **Multi-Currency Retirement & Purchasing-Power Monitor**
 
@@ -7,3 +7,30 @@ Türkiye Edition monitors TRY term deposits, expenses, inflation-adjusted purcha
 Cloud sync accepts either the current Upstash variables (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) or the legacy Vercel KV variables (`KV_REST_API_URL`, `KV_REST_API_TOKEN`).
 
 This is an independent personal planning and monitoring tool, not financial, tax, legal or investment advice.
+
+
+## v4.2 changes (fixes from code review)
+
+**Correctness**
+- `/api/rates`: the TCMB parser never matched (`'\s\S'` in a string literal); fixed. Rates are now the buy/sell mid.
+- `/api/inflation`: picks the latest period regardless of table order.
+- Inflation is now applied by default: CPI index ratio if both indices are set, otherwise estimated from annual CPI since the **baseline date** (new field). The source is shown in Rates & inflation.
+- "Apply setup" now snapshots baseline FX rates, baseline CPI and the baseline date; refuses to run if purchases exceed funds; asks before replacing an existing baseline.
+- Withholding (stopaj) defaults to 17.5% (was 0%). **Check your bank's actual rate**, it varies by term and changes.
+- Currency status now compares FX moves in *real* terms (after cumulative inflation) instead of a fixed +5% nominal trigger.
+- Shortfalls now draw down the projected deposit.
+- Gold: enter grams; value = grams × spot × USD/TRY. The calculator button now *adds* to holdings (with confirmation) instead of overwriting.
+- Turkish number formats (`1.300.000`, `36,5`) parse correctly; AUD cents are kept; ₺ symbol shown.
+- Alert icons reflect severity; "Updated" shows when market data was last checked; visible banner when live data fails.
+- Mobile: the Investments tab is reachable.
+
+**Security / data safety**
+- Sync passphrase is no longer stored in localStorage (re-enter each session).
+- Backup restore: whitelist of known fields, select values validated, no HTML injection into the print report, file/password inputs never persisted.
+- Cloud sync: lookup key now derives from Sync ID **and** passphrase; writes require a write token (only its hash is stored); optimistic versioning rejects stale-device overwrites (409); loading from cloud asks for confirmation. Data saved by v4.1 still loads and is upgraded on the next save.
+- `vercel.json`: CSP, nosniff, referrer and permissions headers; `/api/sync` is never cached.
+- Service worker: no redirected/error responses cached, `skipWaiting`/`claim`, PNG + maskable + apple-touch icons.
+
+**Tests**: `node tests/api.test.js` (no dependencies); `node tests/ui.test.js` (needs `npm i playwright`).
+
+**Not changed**: no forward projection yet; the TCMB CPI page layout and goldprice.dev response shape could not be verified from the build sandbox; sync has no rate limiting.
