@@ -89,7 +89,8 @@ function model() {
         termInterest = m('deposits') * netRate / 100 * termDays / dayBasis,
         annualInterest = m('deposits') * netRate / 100 * 365 / dayBasis,
         monthlyInterest = $('includeInterest').checked ? annualInterest / 12 : 0,
-        cashIn = m('wifeIncome') + m('otherIncome') + monthlyInterest,
+        wifeCounted = m('wifeIncome') * Math.min(100, Math.max(0, n('wifeShare'))) / 100,
+        cashIn = wifeCounted + m('otherIncome') + monthlyInterest,
         surplus = cashIn - monthly,
         roll = surplus > 0 ? surplus * Math.min(100, Math.max(0, n('rollPercent'))) / 100 : 0,
         drawdown = surplus < 0 ? -surplus : 0,
@@ -148,6 +149,7 @@ function model() {
         termInterest,
         monthlyInterest,
         cashIn,
+        wifeCounted,
         surplus,
         roll,
         real,
@@ -183,7 +185,7 @@ function calc() {
     $('depositResult').innerHTML = row('Selected deposit term', `${x.termDays} days`) + row('Estimated net interest at maturity', TRY.format(x.termInterest)) + row('Monthly planning equivalent', TRY.format(x.monthlyInterest)) + row('Monthly cash income', TRY.format(x.cashIn)) + row('Monthly expenses', TRY.format(x.monthly)) + row(x.surplus >= 0 ? 'Unspent balance' : 'Shortfall', TRY.format(Math.abs(x.surplus))) + row('Rolled into deposit', TRY.format(x.roll)) + (x.drawdown > 0 ? row('Withdrawn from deposit to cover shortfall', TRY.format(x.drawdown)) : '') + row('Projected next deposit', TRY.format(Math.max(0, m('deposits') + x.roll - x.drawdown)));
     $('currencyResult').innerHTML = x.fx.map(y => row(`${y.name}/TRY vs baseline`, `${y.change>=0?'+':''}${y.change.toFixed(1)}% nominal · ${y.real>=0?'+':''}${y.real.toFixed(1)}% real`)).join('') + '<p class="note">Status flags a currency only when TRY has lost 5%+ against it after removing cumulative inflation.</p>';
     $('position').innerHTML = row('Day-one baseline', TRY.format(x.bp + x.bi)) + row('Inflation-adjusted baseline', TRY.format((x.bp + x.bi) * (1 + n('cumInflation') / 100))) + row('Current net worth', TRY.format(x.total)) + row('Total PPI (incl. personal assets)', x.bp + x.bi > 0 ? x.totalPpi.toFixed(1) : 'Not established');
-    $('cashflow').innerHTML = row('Monthly cash income', TRY.format(x.cashIn)) + row('Monthly expenses', TRY.format(x.monthly)) + row(x.surplus >= 0 ? 'Unspent surplus' : 'Shortfall', TRY.format(Math.abs(x.surplus))) + row(x.drawdown > 0 ? 'Drawdown from term deposit' : 'Rollover to term deposit', TRY.format(x.drawdown > 0 ? x.drawdown : x.roll));
+    $('cashflow').innerHTML = row('Monthly cash income', TRY.format(x.cashIn)) + row('Monthly expenses', TRY.format(x.monthly)) + row(x.surplus >= 0 ? 'Unspent surplus' : 'Shortfall', TRY.format(Math.abs(x.surplus))) + (x.wifeCounted > 0 ? row(x.surplus - x.wifeCounted >= 0 ? 'Surplus without her income' : 'Shortfall without her income', TRY.format(Math.abs(x.surplus - x.wifeCounted))) : '') + row(x.drawdown > 0 ? 'Drawdown from term deposit' : 'Rollover to term deposit', TRY.format(x.drawdown > 0 ? x.drawdown : x.roll));
     $('assetSummary').innerHTML = row('Apartment', TRY.format(m('apartment'))) + row('Term deposit', TRY.format(m('deposits'))) + row('Cash reserve', TRY.format(m('currentCash'))) + row('Gold', (n('goldGrams') > 0 ? n('goldGrams') + ' g · ' : '') + TRY.format(x.goldValue)) + row('AUD holdings', `${AUD.format(m('audHoldings'))} · ${TRY.format(m('audHoldings')*Math.max(n('audTry'),0))}`) + row('USD holdings', `US$${m('usdHoldings').toLocaleString('en-AU',{maximumFractionDigits:2})} · ${TRY.format(m('usdHoldings')*Math.max(n('usdTry'),0))}`) + row('EUR holdings', `€${m('eurHoldings').toLocaleString('en-AU',{maximumFractionDigits:2})} · ${TRY.format(m('eurHoldings')*Math.max(n('eurTry'),0))}`) + row('Total investable capital', TRY.format(x.invest)) + row('Total net worth', TRY.format(x.total));
     const complete = x.bp > 0 && x.bi > 0,
         pre = $('startDate').value && new Date() < new Date($('startDate').value + 'T00:00:00');
@@ -207,7 +209,8 @@ function calc() {
     }[x.cumSource];
     $('overall').textContent = overall;
     $('overall').className = 'pill ' + overall.toLowerCase();
-    $('why').textContent = pre ? 'Pre-retirement monitoring' : !complete ? 'Create baseline' : 'Plan status ' + overall.toLowerCase();
+    $('why').textContent = pre ? 'Pre-retirement: colours start on ' + new Date($('startDate').value + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : !complete ? 'Create a baseline in Capital setup to start monitoring' : 'Plan status ' + overall.toLowerCase();
+    $('statusDrivers').innerHTML = [['Purchasing power', base], ['Income & return', dep], ['Currency', cur]].map(([n, v]) => `<span class="pill ${v.toLowerCase()}">${n}: ${v}</span>`).join('') + (pre || !complete ? '<small class="note">Factors are shown for information; the overall colour stays grey until monitoring starts.</small>' : '');
     $('ppiKpi').textContent = x.bi > 0 ? x.invPpi.toFixed(1) : '—';
     $('realKpi').textContent = `${x.real>=0?'+':''}${x.real.toFixed(1)}%`;
     $('coverageKpi').textContent = x.annual ? `${(x.annualInterest/x.annual).toFixed(2)}×` : '—';
