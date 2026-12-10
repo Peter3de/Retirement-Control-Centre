@@ -235,8 +235,67 @@ function calc() {
         ['Purchases within funds', x.uses <= x.funds, 'Reduce purchases or increase funds in Capital setup']
     ];
     $('calculationChecks').innerHTML = checks.map(([a, ok, hint]) => row(a, `<span class="${ok?'check-ok':'check-warn'}">${ok?'Valid':hint||'Check input'}</span>`)).join('');
+    project(x);
     save();
     return x
+}
+
+
+// ---------- Scenario projection ----------
+let pjLast = null;
+function pjRun(x, withWife) {
+    const N = +$('pjMonths').value || 24,
+        infl = ($('pjInfl').value === '' ? n('inflation') : n('pjInfl')) / 100,
+        dep = n('pjDep') / 100,
+        w = Math.min(100, Math.max(0, n('withholding'))) / 100,
+        k = Math.max(0, Math.round(n('pjRate1Months'))),
+        move = Math.max(1, Math.round(n('pjMove')) || 1),
+        wifeFrom = Math.max(1, Math.round(n('pjWifeFrom')) || 1),
+        fxNow = Math.max(n('audTry'), 0),
+        tr = {};
+    $('pjTransfers').value.split(',').forEach(p => {
+        const [mo, amt] = p.split(':'),
+            t = Math.round(pm(mo)),
+            a = pm(amt);
+        if (t >= 1 && t <= N && a > 0) tr[t] = (tr[t] || 0) + a * fxNow * Math.pow(1 + dep, t / 12)
+    });
+    let B = m('deposits'),
+        paidReal = B,
+        depleted = null;
+    const rows = [];
+    for (let t = 1; t <= N; t++) {
+        const D = Math.pow(1 + infl, t / 12),
+            idx = $('pjWifeIdx').checked ? Math.pow(1 + infl, (t - 1) / 12) : 1;
+        if (tr[t]) {
+            B += tr[t];
+            paidReal += tr[t] / Math.pow(1 + infl, (t - 1) / 12)
+        }
+        B += B * ((t <= k ? n('pjRate1') : n('pjRate2')) / 100 * (1 - w)) / 12;
+        if (t >= move) B -= x.monthly * Math.pow(1 + infl, (t - 1) / 12) - m('otherIncome');
+        if (withWife && t >= wifeFrom) B += x.wifeCounted * idx;
+        if (B < 0) {
+            B = 0;
+            if (depleted === null) depleted = t
+        }
+        rows.push({ t, B, real: B / D, aud: fxNow > 0 ? B / (fxNow * Math.pow(1 + dep, t / 12)) : 0 })
+    }
+    const end = rows[N - 1];
+    return { rows, depleted, end, change: paidReal > 0 ? (end.real / paidReal - 1) * 100 : 0, N, infl, w }
+}
+
+function project(x) {
+    const a = pjRun(x, true),
+        b = pjRun(x, false),
+        col = r => [row('Balance at the end', TRY.format(r.end.B)), row('In today\'s lira', TRY.format(r.end.real)), row('In AUD (at the assumed depreciation)', AUD.format(r.end.aud)), row('Real change vs money paid in, after spending', `${r.change>=0?'+':''}${r.change.toFixed(1)}%`), row('Runway', r.depleted ? `Runs out in month ${r.depleted}` : `Lasts all ${r.N} months`)].join('');
+    pjLast = { a, b };
+    let tbl = '<table class="pj-table"><tr><th>Month</th><th>With her income</th><th>Without</th></tr>';
+    for (let t = 3; t <= a.N; t += 3) tbl += `<tr><td>${t}</td><td>${TRY.format(a.rows[t-1].real)}</td><td>${TRY.format(b.rows[t-1].real)}</td></tr>`;
+    const hi = Math.max(...a.rows.concat(b.rows).map(r => r.real)),
+        X = i => 10 + i / Math.max(1, a.N - 1) * 280,
+        Y = v => 110 - v / Math.max(1, hi) * 100,
+        line = (r, c) => `<polyline fill="none" stroke="${c}" stroke-width="2" points="${r.rows.map((q, i) => X(i).toFixed(1) + ',' + Y(q.real).toFixed(1)).join(' ')}"/>`;
+    $('pjOut').innerHTML = `<h3>With her income</h3>${col(a)}<h3>Without her income</h3>${col(b)}<p class="note">Gross rate needed just to keep pace with ${(a.infl*100).toFixed(1)}% inflation after stopaj: about ${(a.infl*100/(1-a.w)).toFixed(1)}%. Transfers convert at the AUD/TRY rate you set, weakening by the assumed depreciation. Expenses rise with inflation. Cash, gold and foreign holdings are not included.</p>` + tbl + '</table><p class="note">Deposit in today\'s lira.</p>';
+    $('pjChart').innerHTML = `<svg viewBox="0 0 300 130" role="img" aria-label="Deposit in today's lira, with and without her income"><line x1="10" y1="110" x2="290" y2="110" stroke="#9aa8b8" stroke-width=".5"/>${line(b,'#c93434')}${line(a,'#178255')}<text x="10" y="9" font-size="8" fill="currentColor">${TRY.format(hi)}</text><text x="10" y="126" font-size="8" fill="currentColor">Month 1</text><text x="290" y="126" font-size="8" text-anchor="end" fill="currentColor">Month ${a.N}</text></svg><div class="pj-legend"><span class="pill green">With her income</span><span class="pill red">Without</span></div>`
 }
 
 function show(id) {
@@ -450,7 +509,7 @@ function applyPlan(data) {
 $('exportData').onclick = () => {
     const blob = new Blob([JSON.stringify({
             app: 'Retirement Control Centre',
-            version: '4.3 Türkiye Edition',
+            version: '4.4 Türkiye Edition',
             savedAt: new Date().toISOString(),
             data: planData()
         }, null, 2)], {

@@ -38,3 +38,5 @@ This is an independent personal planning and monitoring tool, not financial, tax
 **v4.2.1**: version label shown in the header; the inflation-tracking check now passes whenever inflation is tracked (baseline date, CPI indices or a typed value) and shows an actionable hint otherwise. Replace ALL files together when updating: `index.html` and `app.js` depend on each other.
 
 **v4.3**: Capital top-ups for money that arrives in stages. Create the baseline with the first transfer, then record each later transfer (AUD amount, rate, fees). The deposit grows by the net TRY, the baseline grows by the same amount deflated by cumulative inflation (so Investable PPI is not flattered), and the USD safety-net baseline counts each top-up at that day's USD/TRY. Undo is available for the last entry.
+
+**v4.4**: Scenario projection tab: 12/24/36 months, rate path (first-term then renewal rate), inflation and lira-depreciation assumptions, planned AUD transfers (month:amount), move month, her income start/indexation. Shows the deposit with and without her income in nominal, today's-lira and AUD terms, runway, and a chart.
