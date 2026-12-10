@@ -36,3 +36,5 @@ This is an independent personal planning and monitoring tool, not financial, tax
 **Not changed**: no forward projection yet; the TCMB CPI page layout and goldprice.dev response shape could not be verified from the build sandbox; sync has no rate limiting.
 
 **v4.2.1**: version label shown in the header; the inflation-tracking check now passes whenever inflation is tracked (baseline date, CPI indices or a typed value) and shows an actionable hint otherwise. Replace ALL files together when updating: `index.html` and `app.js` depend on each other.
+
+**v4.3**: Capital top-ups for money that arrives in stages. Create the baseline with the first transfer, then record each later transfer (AUD amount, rate, fees). The deposit grows by the net TRY, the baseline grows by the same amount deflated by cumulative inflation (so Investable PPI is not flattered), and the USD safety-net baseline counts each top-up at that day's USD/TRY. Undo is available for the last entry.

@@ -111,7 +111,8 @@ function model() {
         goldSpotTry = goldSpotUsd * Math.max(n('usdTry'), 0),
         goldTotalTry = goldSpotTry * (1 + (Math.max(0, n('goldPremium')) + Math.max(0, n('goldFees'))) / 100),
         depositUsd = m('deposits') / Math.max(n('usdTry'), .0001),
-        openingDepositUsd = m('bDeposits') / Math.max(n('usdBase'), .0001),
+        // original baseline deposit at the baseline rate, plus each top-up at the USD/TRY rate of the day it arrived
+        openingDepositUsd = Math.max(0, m('bDeposits') - topups().reduce((a, t) => a + t.try / t.f, 0)) / Math.max(n('usdBase'), .0001) + topups().reduce((a, t) => a + (t.usd > 0 ? t.try / t.usd : 0), 0),
         depositTryChange = m('bDeposits') > 0 ? (m('deposits') / m('bDeposits') - 1) * 100 : 0,
         depositUsdChange = openingDepositUsd > 0 ? (depositUsd / openingDepositUsd - 1) * 100 : 0,
         usdBreakEvenRate = openingDepositUsd > 0 ? m('deposits') / openingDepositUsd : 0,
@@ -180,6 +181,8 @@ function model() {
 function calc() {
     const x = model();
     const over = Math.max(x.uses - x.funds, 0);
+    const tl = topups();
+    $('topupList').innerHTML = tl.length ? tl.map(t => row(`${esc(t.date)}: ${AUD.format(t.aud)} at ${t.rate}`, TRY.format(t.try))).join('') + row('Total received after the baseline', TRY.format(tl.reduce((a, t) => a + t.try, 0))) : '<p class="note">No top-ups recorded yet.</p>';
     $('allocation').innerHTML = row('Starting capital in TRY', TRY.format(x.funds)) + row('Purchases, costs and reserve', TRY.format(x.uses)) + row('Proposed opening deposit', TRY.format(x.proposed)) + (over > 0 ? row('⚠ Purchases exceed funds by', TRY.format(over)) : '') + row('Difference from baseline deposit', TRY.format(m('bDeposits') - x.proposed));
     $('expenseResult').innerHTML = row('Monthly total', TRY.format(x.monthly)) + row('Annual total', TRY.format(x.annual));
     $('depositResult').innerHTML = row('Selected deposit term', `${x.termDays} days`) + row('Estimated net interest at maturity', TRY.format(x.termInterest)) + row('Monthly planning equivalent', TRY.format(x.monthlyInterest)) + row('Monthly cash income', TRY.format(x.cashIn)) + row('Monthly expenses', TRY.format(x.monthly)) + row(x.surplus >= 0 ? 'Unspent balance' : 'Shortfall', TRY.format(Math.abs(x.surplus))) + row('Rolled into deposit', TRY.format(x.roll)) + (x.drawdown > 0 ? row('Withdrawn from deposit to cover shortfall', TRY.format(x.drawdown)) : '') + row('Projected next deposit', TRY.format(Math.max(0, m('deposits') + x.roll - x.drawdown)));
@@ -263,6 +266,40 @@ $('baselineLocked').onchange = () => {
     lock();
     calc()
 };
+function topups() {
+    try {
+        const a = JSON.parse($('topupLog').value || '[]');
+        return Array.isArray(a) ? a.filter(t => t && typeof t === 'object' && +t.try > 0).slice(0, 200).map(t => ({ date: String(t.date || '').slice(0, 10), aud: +t.aud || 0, rate: +t.rate || 0, fees: +t.fees || 0, try: +t.try, f: +t.f > 0 ? +t.f : 1, usd: +t.usd || 0 })) : []
+    } catch (e) { return [] }
+}
+$('addTopup').onclick = () => {
+    if (!(m('bDeposits') > 0)) return alert('Create the baseline first with your first transfer, under Capital setup.');
+    const aud = m('topupAud'),
+        rate = n('topupRate') > 0 ? n('topupRate') : n('audTry'),
+        net = aud * rate - m('topupFees'),
+        f = 1 + n('cumInflation') / 100;
+    if (!(aud > 0 && rate > 0)) return alert('Enter the AUD amount received and the AUD/TRY rate you got.');
+    if (!(net > 0)) return alert('The fees exceed the amount received.');
+    if (!confirm(`Add ${AUD.format(aud)} at ${rate} = ${TRY.format(net)} to your deposit and baseline?`)) return;
+    const log = topups();
+    log.push({ date: $('topupDate').value || new Date().toISOString().slice(0, 10), aud, rate, fees: m('topupFees'), try: net, f, usd: n('usdTry') });
+    $('topupLog').value = JSON.stringify(log);
+    $('deposits').value = TRY.format(m('deposits') + net);
+    $('bDeposits').value = TRY.format(m('bDeposits') + net / f);
+    $('topupAud').value = '0';
+    $('topupFees').value = '0';
+    calc()
+};
+$('undoTopup').onclick = () => {
+    const log = topups(),
+        t = log.pop();
+    if (!t) return alert('There are no top-ups to undo.');
+    if (!confirm(`Remove the top-up of ${AUD.format(t.aud)} (${TRY.format(t.try)}) from your deposit and baseline?`)) return;
+    $('deposits').value = TRY.format(Math.max(0, m('deposits') - t.try));
+    $('bDeposits').value = TRY.format(Math.max(0, m('bDeposits') - t.try / t.f));
+    $('topupLog').value = JSON.stringify(log);
+    calc()
+};
 $('applySetup').onclick = () => {
     const x = model();
     if (x.uses > x.funds) return alert('Purchases and reserve exceed the funds allocated. Reduce them or increase funds before creating a baseline.');
@@ -287,6 +324,7 @@ $('applySetup').onclick = () => {
     ].forEach(([b, c]) => $(b).value = $(c).value);
     if (n('latestCpi') > 0) $('baseCpi').value = $('latestCpi').value;
     $('baselineDate').value = new Date().toISOString().slice(0, 10);
+    $('topupLog').value = '[]';
     $('baselineLocked').checked = true;
     lock();
     calc();
@@ -412,7 +450,7 @@ function applyPlan(data) {
 $('exportData').onclick = () => {
     const blob = new Blob([JSON.stringify({
             app: 'Retirement Control Centre',
-            version: '4.2.1 Türkiye Edition',
+            version: '4.3 Türkiye Edition',
             savedAt: new Date().toISOString(),
             data: planData()
         }, null, 2)], {
