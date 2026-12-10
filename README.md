@@ -34,3 +34,5 @@ This is an independent personal planning and monitoring tool, not financial, tax
 **Tests**: `node tests/api.test.js` (no dependencies); `node tests/ui.test.js` (needs `npm i playwright`).
 
 **Not changed**: no forward projection yet; the TCMB CPI page layout and goldprice.dev response shape could not be verified from the build sandbox; sync has no rate limiting.
+
+**v4.2.1**: version label shown in the header; the inflation-tracking check now passes whenever inflation is tracked (baseline date, CPI indices or a typed value) and shows an actionable hint otherwise. Replace ALL files together when updating: `index.html` and `app.js` depend on each other.

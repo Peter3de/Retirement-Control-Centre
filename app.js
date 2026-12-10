@@ -227,11 +227,11 @@ function calc() {
         ['Opening deposit baseline', m('bDeposits') > 0],
         ['Deposit rate', n('depositRate') >= 0 && n('depositRate') <= 100],
         ['Inflation', n('inflation') >= -10 && n('inflation') <= 200],
-        ['Inflation applied to baseline', n('cumInflation') > 0],
-        ['Withholding (stopaj) entered', n('withholding') > 0 && n('withholding') < 100],
-        ['Purchases within funds', x.uses <= x.funds]
+        ['Inflation tracking', x.cumSource !== 'manual' || n('cumInflation') > 0, 'Set a Baseline date (or both CPI indices), or enter cumulative inflation, under Currency & CPI'],
+        ['Withholding (stopaj) entered', n('withholding') > 0 && n('withholding') < 100, 'Enter your bank\'s withholding % under Investments'],
+        ['Purchases within funds', x.uses <= x.funds, 'Reduce purchases or increase funds in Capital setup']
     ];
-    $('calculationChecks').innerHTML = checks.map(([a, ok]) => row(a, `<span class="${ok?'check-ok':'check-warn'}">${ok?'Valid':'Check input'}</span>`)).join('');
+    $('calculationChecks').innerHTML = checks.map(([a, ok, hint]) => row(a, `<span class="${ok?'check-ok':'check-warn'}">${ok?'Valid':hint||'Check input'}</span>`)).join('');
     save();
     return x
 }
@@ -412,7 +412,7 @@ function applyPlan(data) {
 $('exportData').onclick = () => {
     const blob = new Blob([JSON.stringify({
             app: 'Retirement Control Centre',
-            version: '4.2 Türkiye Edition',
+            version: '4.2.1 Türkiye Edition',
             savedAt: new Date().toISOString(),
             data: planData()
         }, null, 2)], {
