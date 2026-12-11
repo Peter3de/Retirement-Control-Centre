@@ -47,3 +47,19 @@ This is an independent personal planning and monitoring tool, not financial, tax
 - Simple (default): condensed dashboard (status, four cards, only the alerts that need attention, monthly cash flow, and a folded "More detail" section that says when a check needs attention); technical fields hidden (gold, foreign-currency holdings, baseline values, baseline FX and CPI indices, day-count basis, USD safety-net settings). Hidden values still count in every calculation.
 - Detailed: everything visible; dashboard details open automatically.
 - Intro banner removed. Phone dashboard length fell from about 3.3 screens to about 1.7.
+
+**v5.0 (final Türkiye edition)**
+- Five tabs: Dashboard, Setup (Capital & purchases, Rates & inflation), Money (Assets, Expenses, Income & deposit), Plan, Settings.
+- Quick setup on first run: six questions create the baseline.
+- Purchases paid from the deposit (apartment, vehicle, furnishings) move money into the asset on both the current and baseline side, so total PPI is unchanged and the purchase is not read as a loss. Undo supported.
+- Stopaj set automatically from the deposit term (17.5% up to 180 days, 15% up to 365, 10% beyond, as at December 2026); untick to enter your own.
+- Renewal tracker: date placed + term = next renewal, a warning within 7 days, and a downloadable .ics calendar reminder (3-day alert).
+- Gold: the calculator defaults to grams; Gold held shows its troy-ounce equivalent.
+
+**v5.1 (last Türkiye update)**
+- AUD appears only for the initial conversion and for top-ups from Australia (Capital screen and the planned-transfer box in Plan). Everything else is USD/TRY: the currency monitor, the dollar holdings, the projection's dollar value and depreciation assumption. EUR and AUD holdings and the AUD/EUR baseline rates are gone.
+- Currency factor is now graded on the lira's real loss against the dollar since the baseline (after cumulative inflation): under 5% green, 5-10% yellow, 10-20% orange, 20%+ red.
+- Possible investment property: a field in Capital setup, a current and baseline asset, net rental income in cash flow, a "purchase paid from the deposit" option, and a possible purchase in the projection (month, price, net rent; flagged if the deposit cannot afford it). Property is treated as holding its real value; it is not part of Investable PPI.
+- General insurance under Expenses: car (kasko and traffic), home and earthquake (DASK), entered as annual premiums and spread over 12 months.
+- "Her income" is now Sevilay's income throughout.
+- If you had saved AUD or EUR holdings or EUR rates, they are ignored; re-enter any such money as a USD holding.

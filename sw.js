@@ -1,4 +1,4 @@
-const CACHE = 'rcc-v45-turkiye';
+const CACHE = 'rcc-v51-turkiye';
 const ASSETS = ['/', '/app.js', '/style.css', '/icon.svg', '/icon-180.png', '/manifest.webmanifest'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); });
 self.addEventListener('activate', e => e.waitUntil(
