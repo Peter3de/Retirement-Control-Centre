@@ -190,7 +190,7 @@ function calc() {
     $('position').innerHTML = row('Day-one baseline', TRY.format(x.bp + x.bi)) + row('Inflation-adjusted baseline', TRY.format((x.bp + x.bi) * (1 + n('cumInflation') / 100))) + row('Current net worth', TRY.format(x.total)) + row('Total PPI (incl. personal assets)', x.bp + x.bi > 0 ? x.totalPpi.toFixed(1) : 'Not established');
     $('cashflow').innerHTML = row('Monthly cash income', TRY.format(x.cashIn)) + row('Monthly expenses', TRY.format(x.monthly)) + row(x.surplus >= 0 ? 'Unspent surplus' : 'Shortfall', TRY.format(Math.abs(x.surplus))) + (x.wifeCounted > 0 ? row(x.surplus - x.wifeCounted >= 0 ? 'Surplus without her income' : 'Shortfall without her income', TRY.format(Math.abs(x.surplus - x.wifeCounted))) : '') + row(x.drawdown > 0 ? 'Drawdown from term deposit' : 'Rollover to term deposit', TRY.format(x.drawdown > 0 ? x.drawdown : x.roll));
     $('assetSummary').innerHTML = row('Apartment', TRY.format(m('apartment'))) + row('Term deposit', TRY.format(m('deposits'))) + row('Cash reserve', TRY.format(m('currentCash'))) + row('Gold', (n('goldGrams') > 0 ? n('goldGrams') + ' g · ' : '') + TRY.format(x.goldValue)) + row('AUD holdings', `${AUD.format(m('audHoldings'))} · ${TRY.format(m('audHoldings')*Math.max(n('audTry'),0))}`) + row('USD holdings', `US$${m('usdHoldings').toLocaleString('en-AU',{maximumFractionDigits:2})} · ${TRY.format(m('usdHoldings')*Math.max(n('usdTry'),0))}`) + row('EUR holdings', `€${m('eurHoldings').toLocaleString('en-AU',{maximumFractionDigits:2})} · ${TRY.format(m('eurHoldings')*Math.max(n('eurTry'),0))}`) + row('Total investable capital', TRY.format(x.invest)) + row('Total net worth', TRY.format(x.total));
-    const complete = x.bp > 0 && x.bi > 0,
+    const complete = x.bi > 0, // the investable baseline is what PPI and status depend on; personal assets may legitimately be 0 for now
         pre = $('startDate').value && new Date() < new Date($('startDate').value + 'T00:00:00');
     let base = 'GREY';
     if (complete && !pre) base = x.invPpi >= 100 ? 'GREEN' : x.invPpi >= 95 ? 'YELLOW' : x.invPpi >= 90 ? 'ORANGE' : 'RED';
@@ -199,12 +199,16 @@ function calc() {
     const arr = [base, dep, cur],
         reds = arr.filter(z => z === 'RED').length;
     let overall = pre || !complete ? 'GREY' : reds >= 2 ? 'RED' : reds === 1 || arr.includes('ORANGE') ? 'ORANGE' : arr.includes('YELLOW') ? 'YELLOW' : 'GREEN';
-    $('alerts').innerHTML = [
-        [`Investable PPI ${x.invPpi.toFixed(1)}`, x.bi <= 0 || x.invPpi >= 100],
-        [`Real return ${x.real.toFixed(1)}%`, x.real >= 0],
-        [`${x.surplus>=0?'Monthly surplus':'Monthly shortfall'} ${TRY.format(Math.abs(x.surplus))}`, x.surplus >= 0],
-        [x.weak ? 'Currency movement requires review' : 'Currency movement within range', !x.weak]
-    ].map(([t, ok]) => `<div class="alert-line${ok?'':' warn'}"><b>${ok?'✓':'⚠'}</b><span>${t}</span></div>`).join('');
+    const allAlerts = [
+            [`Investable PPI ${x.invPpi.toFixed(1)}`, x.bi <= 0 || x.invPpi >= 100],
+            [`Real return ${x.real.toFixed(1)}%`, x.real >= 0],
+            [`${x.surplus>=0?'Monthly surplus':'Monthly shortfall'} ${TRY.format(Math.abs(x.surplus))}`, x.surplus >= 0],
+            [x.weak ? 'Currency movement requires review' : 'Currency movement within range', !x.weak]
+        ],
+        detailed = $('viewMode').value === 'detailed',
+        shownAlerts = detailed ? allAlerts : allAlerts.filter(a => !a[1]);
+    document.body.dataset.mode = detailed ? 'detailed' : 'simple';
+    $('alerts').innerHTML = (shownAlerts.length ? shownAlerts : [['Nothing needs attention right now', true]]).map(([t, ok]) => `<div class="alert-line${ok?'':' warn'}"><b>${ok?'✓':'⚠'}</b><span>${t}</span></div>`).join('');
     $('cumSource').textContent = {
         index: 'Calculated from the CPI index ratio.',
         estimate: 'Estimated from annual CPI since the baseline date. Enter baseline and latest CPI index values (same series) for an exact figure.',
@@ -234,6 +238,8 @@ function calc() {
         ['Withholding (stopaj) entered', n('withholding') > 0 && n('withholding') < 100, 'Enter your bank\'s withholding % under Investments'],
         ['Purchases within funds', x.uses <= x.funds, 'Reduce purchases or increase funds in Capital setup']
     ];
+    const badChecks = checks.filter(c => !c[1]).length;
+    $('detailsSummary').textContent = 'More detail' + (badChecks ? ` · ${badChecks} check${badChecks>1?'s':''} need${badChecks>1?'':'s'} attention` : '');
     $('calculationChecks').innerHTML = checks.map(([a, ok, hint]) => row(a, `<span class="${ok?'check-ok':'check-warn'}">${ok?'Valid':hint||'Check input'}</span>`)).join('');
     project(x);
     save();
@@ -486,7 +492,7 @@ function apply(d) {
     $('updated').textContent = d.checked ? 'Market data checked ' + new Date(d.checked).toLocaleString('en-AU') : 'Market data not loaded';
     calc()
 }
-const planIds = () => ids.filter(id => !['syncId', 'syncPassphrase', 'autoSync'].includes(id) && $(id).type !== 'file');
+const planIds = () => ids.filter(id => !['syncId', 'syncPassphrase', 'autoSync', 'viewMode'].includes(id) && $(id).type !== 'file');
 
 function planData() {
     return Object.fromEntries(planIds().map(id => [id, $(id).type === 'checkbox' ? $(id).checked : $(id).value]))
@@ -509,7 +515,7 @@ function applyPlan(data) {
 $('exportData').onclick = () => {
     const blob = new Blob([JSON.stringify({
             app: 'Retirement Control Centre',
-            version: '4.4 Türkiye Edition',
+            version: '4.5 Türkiye Edition',
             savedAt: new Date().toISOString(),
             data: planData()
         }, null, 2)], {
@@ -638,6 +644,12 @@ $('installApp').onclick = async () => {
     }
 };
 $('refresh').onclick = () => official(true);
+// Advanced fields: hidden in the Simple view (their values still count in every calculation)
+['gold', 'goldGrams', 'audHoldings', 'usdHoldings', 'eurHoldings', 'bankName', 'dayCountBasis', 'usdSafetyTarget', 'usdTryStress', 'audBase', 'usdBase', 'eurBase', 'baseCpi', 'latestCpi', 'cumInflation', 'autoCum', 'pjWifeIdx']
+.forEach(id => $(id).closest('label').classList.add('adv'));
+[$('baselineFields').closest('article'), $('applyGold').closest('article'), $('setCpiBase')].forEach(e => e.classList.add('adv'));
+$('viewMode').addEventListener('change', () => { $('dashDetails').open = $('viewMode').value === 'detailed' });
+$('dashDetails').open = $('viewMode').value === 'detailed';
 lock();
 official();
 calc();
