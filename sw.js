@@ -1,5 +1,5 @@
-const CACHE = 'rcc-v51-turkiye';
-const ASSETS = ['/', '/app.js', '/style.css', '/icon.svg', '/icon-180.png', '/manifest.webmanifest'];
+const CACHE = 'rcc-v52-turkiye';
+const ASSETS = ['/', '/app.js', '/lang-tr.js', '/style.css', '/icon.svg', '/icon-180.png', '/manifest.webmanifest'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); });
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())

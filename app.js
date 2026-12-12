@@ -31,11 +31,22 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
     n = id => parseFloat($(id).value) || 0,
     row = (a, b) => `<div class="row"><span>${a}</span><strong>${b}</strong></div>`;
 
-function fmt(e) {
-    if (e.classList.contains('foreignMoney')) e.value = pm(e.value).toLocaleString('en-AU', {
+function fmtEn(e) {
+    if (e.classList.contains('foreignMoney')) return pm(e.value).toLocaleString('en-AU', {
         maximumFractionDigits: 2
     });
-    else e.value = e.classList.contains('audMoney') ? AUD.format(pm(e.value)) : TRY.format(pm(e.value))
+    return e.classList.contains('audMoney') ? AUD.format(pm(e.value)) : TRY.format(pm(e.value))
+}
+
+function fmt(e) {
+    e.value = loc(fmtEn(e))
+}
+
+// Re-show money fields in the active language's number style (skips the field being typed in)
+function locInputs() {
+    document.querySelectorAll('input.money,input.foreignMoney').forEach(e => {
+        if (e !== document.activeElement && e.value.trim()) fmt(e)
+    })
 }
 
 function save() {
@@ -203,7 +214,7 @@ function calc() {
     $('allocation').innerHTML = row('Starting capital in TRY', TRY.format(x.funds)) + row('Purchases, costs and reserve', TRY.format(x.uses)) + row('Proposed opening deposit', TRY.format(x.proposed)) + (over > 0 ? row('⚠ Purchases exceed funds by', TRY.format(over)) : '') + row('Difference from baseline deposit', TRY.format(m('bDeposits') - x.proposed));
     $('expenseResult').innerHTML = row('Monthly total', TRY.format(x.monthly)) + row('Annual total', TRY.format(x.annual));
     $('depositResult').innerHTML = row('Selected deposit term', `${x.termDays} days`) + (ren ? row('Next renewal', ren.date.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) + (ren.days >= 0 ? ` (in ${ren.days} days)` : ` (${-ren.days} days ago)`)) : '') + row('Estimated net interest at maturity', TRY.format(x.termInterest)) + row('Monthly planning equivalent', TRY.format(x.monthlyInterest)) + row('Monthly cash income', TRY.format(x.cashIn)) + row('Monthly expenses', TRY.format(x.monthly)) + row(x.surplus >= 0 ? 'Unspent balance' : 'Shortfall', TRY.format(Math.abs(x.surplus))) + row('Rolled into deposit', TRY.format(x.roll)) + (x.drawdown > 0 ? row('Withdrawn from deposit to cover shortfall', TRY.format(x.drawdown)) : '') + row('Projected next deposit', TRY.format(Math.max(0, m('deposits') + x.roll - x.drawdown)));
-    $('currencyResult').innerHTML = x.fx.map(y => row(`${y.name}/TRY vs baseline`, `${y.change>=0?'+':''}${y.change.toFixed(1)}% nominal · ${y.real>=0?'+':''}${y.real.toFixed(1)}% real`)).join('') + '<p class="note">Status flags a currency only when TRY has lost 5%+ against it after removing cumulative inflation.</p>';
+    $('currencyResult').innerHTML = x.fx.map(y => row(`${y.name}/TRY vs baseline`, `${y.change>=0?'+':''}${y.change.toFixed(1)}% nominal · ${y.real>=0?'+':''}${y.real.toFixed(1)}% real`)).join('') + '<p class="note">The currency factor looks at how much the lira has lost against the dollar after removing cumulative inflation: 5% yellow, 10% orange, 20% red.</p>';
     $('position').innerHTML = row('Day-one baseline', TRY.format(x.bp + x.bi)) + row('Inflation-adjusted baseline', TRY.format((x.bp + x.bi) * (1 + n('cumInflation') / 100))) + row('Current net worth', TRY.format(x.total)) + row('Total PPI (incl. personal assets)', x.bp + x.bi > 0 ? x.totalPpi.toFixed(1) : 'Not established');
     $('cashflow').innerHTML = row('Monthly cash income', TRY.format(x.cashIn)) + row('Monthly expenses', TRY.format(x.monthly)) + row(x.surplus >= 0 ? 'Unspent surplus' : 'Shortfall', TRY.format(Math.abs(x.surplus))) + (x.wifeCounted > 0 ? row(x.surplus - x.wifeCounted >= 0 ? 'Surplus without Sevilay’s income' : 'Shortfall without Sevilay’s income', TRY.format(Math.abs(x.surplus - x.wifeCounted))) : '') + row(x.drawdown > 0 ? 'Drawdown from term deposit' : 'Rollover to term deposit', TRY.format(x.drawdown > 0 ? x.drawdown : x.roll));
     $('assetSummary').innerHTML = row('Apartment', TRY.format(m('apartment'))) + row('Investment property', TRY.format(m('investment'))) + row('Term deposit', TRY.format(m('deposits'))) + row('Cash reserve', TRY.format(m('currentCash'))) + row('Gold', (n('goldGrams') > 0 ? n('goldGrams') + ' g · ' : '') + TRY.format(x.goldValue)) + row('USD holdings', `US$${m('usdHoldings').toLocaleString('en-AU',{maximumFractionDigits:2})} · ${TRY.format(m('usdHoldings')*Math.max(n('usdTry'),0))}`) + row('Total investable capital', TRY.format(x.invest)) + row('Total net worth', TRY.format(x.total));
@@ -251,14 +262,15 @@ function calc() {
         ['Opening deposit baseline', m('bDeposits') > 0],
         ['Deposit rate', n('depositRate') >= 0 && n('depositRate') <= 100],
         ['Inflation', n('inflation') >= -10 && n('inflation') <= 200],
-        ['Inflation tracking', x.cumSource !== 'manual' || n('cumInflation') > 0, 'Set a Baseline date (or both CPI indices), or enter cumulative inflation, under Currency & CPI'],
-        ['Withholding (stopaj) entered', n('withholding') > 0 && n('withholding') < 100, 'Enter your bank\'s withholding % under Investments'],
-        ['Purchases within funds', x.uses <= x.funds, 'Reduce purchases or increase funds in Capital setup']
+        ['Inflation tracking', x.cumSource !== 'manual' || n('cumInflation') > 0, 'Set a Baseline date (or both CPI indices), or enter cumulative inflation, under Setup → Rates & inflation'],
+        ['Withholding (stopaj) entered', n('withholding') > 0 && n('withholding') < 100, 'Enter your bank\'s withholding % under Money → Income & deposit'],
+        ['Purchases within funds', x.uses <= x.funds, 'Reduce purchases or increase funds in Setup → Capital & purchases']
     ];
     const badChecks = checks.filter(c => !c[1]).length;
     $('detailsSummary').textContent = 'More detail' + (badChecks ? ` · ${badChecks} check${badChecks>1?'s':''} need${badChecks>1?'':'s'} attention` : '');
     $('calculationChecks').innerHTML = checks.map(([a, ok, hint]) => row(a, `<span class="${ok?'check-ok':'check-warn'}">${ok?'Valid':hint||'Check input'}</span>`)).join('');
     project(x);
+    locInputs();
     save();
     return x
 }
@@ -337,11 +349,11 @@ function project(x) {
 }
 
 const GROUPS = [
-    { id: 'dashboard', views: ['dashboard'], names: {} },
+    { id: 'dashboard', views: ['dashboard'], names: { dashboard: 'Dashboard' } },
     { id: 'setup', views: ['capital', 'economy'], names: { capital: 'Capital & purchases', economy: 'Rates & inflation' } },
     { id: 'money', views: ['assets', 'expenses', 'deposit'], names: { assets: 'Assets', expenses: 'Expenses', deposit: 'Income & deposit' } },
-    { id: 'plan', views: ['projection'], names: {} },
-    { id: 'settings', views: ['settings'], names: {} }
+    { id: 'plan', views: ['projection'], names: { projection: 'Plan' } },
+    { id: 'settings', views: ['settings'], names: { settings: 'Settings' } }
 ];
 
 function show(id) {
@@ -354,7 +366,139 @@ function show(id) {
     scrollTo(0, 0)
 }
 document.querySelectorAll('[data-group]').forEach(b => b.onclick = () => show(GROUPS.find(g => g.id === b.dataset.group).views[0]));
+
+// ---------- Language: English / Türkçe ----------
+// Wording lives in lang-tr.js. The app is written in English; in another language each piece of text is looked up
+// (exact phrase first, then phrases with {1}, {2} placeholders) and anything missing simply stays in English.
+let LANG = 'en',
+    TX = { exact: {}, rules: [] };
+const TITLE_EN = document.title,
+    MONTHS_TR = { Jan: 'Oca', Feb: 'Şub', Mar: 'Mar', Apr: 'Nis', May: 'May', Jun: 'Haz', Jul: 'Tem', Aug: 'Ağu', Sep: 'Eyl', Oct: 'Eki', Nov: 'Kas', Dec: 'Ara' },
+    NUMBER = /(?<![\w.,])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!\d)|(?<![\w.,])\d+\.\d+(?![\d.])/g;
+
+function buildTx() {
+    TX = { exact: {}, rules: [] };
+    for (const [k, v] of Object.entries((window.I18N || {})[LANG] || {})) {
+        if (/\{\d\}/.test(k)) TX.rules.push([new RegExp('^' + k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\d\}/g, '(.*?)') + '$', 's'), v]);
+        else TX.exact[k] = v
+    }
+}
+
+function tt(s) {
+    if (LANG === 'en') return s;
+    const k = s.trim();
+    if (!k) return s;
+    let out = TX.exact[k];
+    if (out === undefined)
+        for (const [re, tpl] of TX.rules) {
+            const m = k.match(re);
+            if (m) {
+                out = tpl.replace(/\{(\d)\}/g, (_, i) => tt(m[+i] || ''));
+                break
+            }
+        }
+    return out === undefined ? s : s.replace(k, () => out)
+}
+
+// English number and date style -> the active language's style (Turkish: 1.300.000 and 36,5; 1 Oca 2027)
+function loc(s) {
+    if (LANG !== 'tr') return s;
+    return s.replace(NUMBER, t => t.replace(/[.,]/g, c => c === ',' ? '.' : ','))
+        .replace(/(\d{1,2} )(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( \d{4})/g, (_, a, m, b) => a + MONTHS_TR[m] + b)
+        .replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g, '$1.$2.$3')
+        .replace(/(\d:\d{2}(?::\d{2})?) (am|pm)\b/g, (_, t, p) => t + ' ' + (p === 'am' ? 'ÖÖ' : 'ÖS'))
+}
+const shown = s => loc(tt(s));
+
+function applyNode(n) {
+    if (n.__tr !== undefined && n.nodeValue !== n.__tr) n.__en = undefined; // the app wrote new English text here
+    if (n.__en === undefined) n.__en = n.nodeValue;
+    const out = LANG === 'en' ? n.__en : shown(n.__en);
+    n.__tr = out;
+    if (n.nodeValue !== out) n.nodeValue = out
+}
+
+function applyAttrs(el) {
+    for (const a of ['placeholder', 'aria-label', 'title']) {
+        if (!el.hasAttribute(a)) continue;
+        const st = el.__a = el.__a || {};
+        if (st[a] === undefined || el.getAttribute(a) !== st[a + '_tr']) st[a] = el.getAttribute(a);
+        const out = LANG === 'en' ? st[a] : shown(st[a]);
+        st[a + '_tr'] = out;
+        if (el.getAttribute(a) !== out) el.setAttribute(a, out)
+    }
+}
+
+function applyHtml(el) { // short sentences that contain <b>...</b> are translated as a whole
+    if (el.__enHtml === undefined) {
+        el.__enHtml = el.innerHTML.trim();
+        el.setAttribute('data-i18n-html', '1')
+    }
+    const out = LANG === 'en' ? el.__enHtml : shown(el.__enHtml);
+    if (el.innerHTML !== out) el.innerHTML = out
+}
+
+function applyTree(root) {
+    if (root.nodeType === 3) {
+        if (root.nodeValue.trim() && !root.parentElement?.closest('script,style,textarea,[data-i18n-html]')) applyNode(root);
+        return
+    }
+    if (root.nodeType !== 1 || root.closest?.('script,style,[data-i18n-html]')) return;
+    // a sentence with bold words in the middle (<b>) is translated as a whole; rows and cards (<strong>) are not
+    root.querySelectorAll('b').forEach(b => {
+        const p = b.parentElement;
+        if (p && !p.closest('[data-i18n-html]') && [...p.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) applyHtml(p)
+    });
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT),
+        nodes = [];
+    for (let n = w.nextNode(); n; n = w.nextNode())
+        if (n.nodeValue.trim() && !n.parentElement.closest('script,style,textarea,[data-i18n-html]')) nodes.push(n);
+    nodes.forEach(applyNode);
+    [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')].forEach(applyAttrs)
+}
+
+const i18nObserver = new MutationObserver(muts => {
+    if (LANG === 'en') return;
+    for (const m of muts) {
+        if (m.type === 'characterData') {
+            if (m.target.nodeValue !== m.target.__tr && !m.target.parentElement?.closest('[data-i18n-html]')) applyNode(m.target)
+        } else m.addedNodes.forEach(applyTree)
+    }
+});
+i18nObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+function flushI18n() { // translate anything pending right now (used before printing)
+    const pending = i18nObserver.takeRecords();
+    if (LANG !== 'en')
+        for (const m of pending)
+            if (m.type === 'characterData') applyNode(m.target);
+            else m.addedNodes.forEach(applyTree)
+}
+
+function setLang(l) {
+    LANG = l === 'tr' ? 'tr' : 'en';
+    buildTx();
+    document.documentElement.lang = LANG;
+    document.title = LANG === 'en' ? TITLE_EN : shown(TITLE_EN);
+    i18nObserver.takeRecords();
+    applyTree(document.body);
+    locInputs()
+}
+const nativeAlert = window.alert.bind(window),
+    nativeConfirm = window.confirm.bind(window);
+window.alert = m => nativeAlert(shown(String(m)));
+window.confirm = m => nativeConfirm(shown(String(m)));
+$('lang').addEventListener('change', () => {
+    setLang($('lang').value);
+    calc()
+});
+try { // first visit: follow the browser's language
+    const saved = JSON.parse(localStorage.getItem('rcc-v40') || 'null');
+    if (!saved || !saved.lang) $('lang').value = /^tr\b/i.test(navigator.language || '') ? 'tr' : 'en'
+} catch (e) {}
+
 load();
+setLang($('lang').value);
 document.querySelectorAll('.money').forEach(e => {
     fmt(e);
     e.onfocus = () => e.value = pm(e.value) || '';
@@ -502,6 +646,7 @@ function printReport() {
     $('reportDeposit').innerHTML = reportRow('Institution', esc($('bankName').value || 'Not specified')) + reportRow('Current deposit', TRY.format(m('deposits'))) + reportRow('Net annual rate', `${x.netRate.toFixed(2)}%`) + reportRow('Deposit term', `${x.termDays} days`) + reportRow('Day-count basis', `${x.dayBasis} days`) + reportRow('Net interest at maturity', TRY.format(x.termInterest)) + reportRow('Annualised net interest', TRY.format(x.annualInterest)) + reportRow('Exact real return', `${x.real.toFixed(2)}%`);
     $('reportUsdSafety').innerHTML = reportRow('TRY deposit', TRY.format(m('deposits'))) + reportRow('Opening deposit in USD', `US$${x.openingDepositUsd.toLocaleString('en-AU',{maximumFractionDigits:0})}`) + reportRow('Current deposit in USD', `US$${x.depositUsd.toLocaleString('en-AU',{maximumFractionDigits:0})}`) + reportRow('USD value change', `${x.depositUsdChange.toFixed(1)}%`) + reportRow('USD/TRY break-even', x.usdBreakEvenRate.toFixed(2)) + reportRow('Stress USD/TRY', n('usdTryStress').toFixed(2)) + reportRow('USD safety-net share', `${x.usdSafetyShare.toFixed(1)}%`);
     $('reportEconomy').innerHTML = reportRow('Annual CPI', `${n('inflation').toFixed(2)}%`) + reportRow('Cumulative inflation', `${n('cumInflation').toFixed(2)}%`) + reportRow('USD/TRY', n('usdTry').toFixed(4));
+    flushI18n();
     window.print()
 }
 $('printReport').onclick = printReport;
@@ -562,7 +707,7 @@ function apply(d) {
     $('updated').textContent = d.checked ? 'Market data checked ' + new Date(d.checked).toLocaleString('en-AU') : 'Market data not loaded';
     calc()
 }
-const planIds = () => ids.filter(id => !['syncId', 'syncPassphrase', 'autoSync', 'viewMode'].includes(id) && $(id).type !== 'file' && !id.startsWith('qs'));
+const planIds = () => ids.filter(id => !['syncId', 'syncPassphrase', 'autoSync', 'viewMode', 'lang'].includes(id) && $(id).type !== 'file' && !id.startsWith('qs'));
 
 function planData() {
     return Object.fromEntries(planIds().map(id => [id, $(id).type === 'checkbox' ? $(id).checked : $(id).value]))
@@ -585,7 +730,7 @@ function applyPlan(data) {
 $('exportData').onclick = () => {
     const blob = new Blob([JSON.stringify({
             app: 'Retirement Control Centre',
-            version: '5.1 Türkiye Edition',
+            version: '5.2 Türkiye Edition',
             savedAt: new Date().toISOString(),
             data: planData()
         }, null, 2)], {

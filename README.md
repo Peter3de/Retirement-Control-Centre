@@ -63,3 +63,10 @@ This is an independent personal planning and monitoring tool, not financial, tax
 - General insurance under Expenses: car (kasko and traffic), home and earthquake (DASK), entered as annual premiums and spread over 12 months.
 - "Her income" is now Sevilay's income throughout.
 - If you had saved AUD or EUR holdings or EUR rates, they are ignored; re-enter any such money as a USD holding.
+
+**v5.2: Turkish (Türkçe)**
+- A **Language** switch in the status bar (English / Türkçe). It is remembered on each device and is not part of backups or sync. A first visit from a Turkish-language browser opens in Turkish.
+- All screens, messages, pop-ups, the printed report and the page title are translated. Numbers and dates follow Turkish style on screen (1.300.000 and 36,5; 14 Ara 2026) while calculations are unchanged, and Turkish-style amounts such as 1.234,56 can be typed.
+- All wording lives in `lang-tr.js`: one line per phrase, English then Turkish. `{1}`, `{2}` are filled in by the app. Write numbers in English style inside the file (the app converts them). Anything missing simply shows in English.
+- To add another language, copy `lang-tr.js`, translate the right-hand side and register it in the Language list.
+- Fixed: the "Currency & CPI" wording in a few hints and the Plan screen now matches the real screen names.
