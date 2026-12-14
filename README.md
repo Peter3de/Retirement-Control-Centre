@@ -63,3 +63,16 @@ This is an independent personal planning and monitoring tool, not financial, tax
 - General insurance under Expenses: car (kasko and traffic), home and earthquake (DASK), entered as annual premiums and spread over 12 months.
 - "Her income" is now Sevilay's income throughout.
 - If you had saved AUD or EUR holdings or EUR rates, they are ignored; re-enter any such money as a USD holding.
+
+**v5.2: Turkish (Türkçe)**
+- A **Language** switch in the status bar (English / Türkçe). It is remembered on each device and is not part of backups or sync. A first visit from a Turkish-language browser opens in Turkish.
+- All screens, messages, pop-ups, the printed report and the page title are translated. Numbers and dates follow Turkish style on screen (1.300.000 and 36,5; 14 Ara 2026) while calculations are unchanged, and Turkish-style amounts such as 1.234,56 can be typed.
+- All wording lives in `lang-tr.js`: one line per phrase, English then Turkish. `{1}`, `{2}` are filled in by the app. Write numbers in English style inside the file (the app converts them). Anything missing simply shows in English.
+- To add another language, copy `lang-tr.js`, translate the right-hand side and register it in the Language list.
+- Fixed: the "Currency & CPI" wording in a few hints and the Plan screen now matches the real screen names.
+
+**v5.3: calculation audit**
+- Every calculation was re-checked against an independent second implementation written from the User Guide definitions: 1,500 random scenarios (54,000 comparisons), 150 random sequences of top-ups and purchases against a ledger, 400 random projections, the PPI properties (100 on baseline day; 100 / 1.10 after 10% inflation; the dollar hedge; top-ups move PPI part-way to 100; purchases leave total PPI unchanged; undo restores), stopaj and renewal dates, gold, and 24,000 number round-trips in English and Turkish style. No arithmetic errors were found. Run it with `node tests/audit.test.js`.
+- Fixed: nonsense input (for example inflation of -100%) could print "Infinity" or "NaN". Inflation figures are now floored at -50% wherever they are used. A 400-round stress test of blank, negative, huge and non-numeric input across every field, in both languages, now passes.
+- Negative real return is shown in red.
+- The code now supports editions (used by the separate Family Budget Centre).
