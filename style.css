@@ -54,3 +54,7 @@ body[data-edition=family] .statusbar>strong,body[data-edition=family] #overall,b
 .bar-row strong{font-variant-numeric:tabular-nums}
 
 .kpis article strong.neg{color:#c93434!important}
+.kpis article strong.c-yellow{color:#b57a00!important}
+.kpis article strong.c-orange{color:#d36718!important}
+.kpis article strong.c-red{color:#c93434!important}
+.kpis article strong.c-grey{color:#67768a!important}

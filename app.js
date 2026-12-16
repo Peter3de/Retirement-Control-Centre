@@ -315,6 +315,9 @@ function calc() {
     $('calculationChecks').innerHTML = checks.map(([a, ok, hint]) => row(a, `<span class="${ok?'check-ok':'check-warn'}">${ok?'Valid':hint||'Check input'}</span>`)).join('');
     project(x);
     $('realKpi').classList.toggle('neg', x.real < 0);
+    // the PPI figure uses the same colour as its alert and the status key: 100+ green, 95-100 yellow, 90-95 orange, under 90 red
+    const ppiClass = x.bi <= 0 ? 'c-grey' : x.invPpi >= 100 ? '' : x.invPpi >= 95 ? 'c-yellow' : x.invPpi >= 90 ? 'c-orange' : 'c-red';
+    ['c-grey', 'c-yellow', 'c-orange', 'c-red'].forEach(c => $('ppiKpi').classList.toggle(c, c === ppiClass));
     if ($('bkIncome')) budgetCards(x);
     locInputs();
     save();
@@ -776,7 +779,7 @@ function applyPlan(data) {
 $('exportData').onclick = () => {
     const blob = new Blob([JSON.stringify({
             app: 'Retirement Control Centre',
-            version: '5.3 Türkiye Edition',
+            version: '5.4 Türkiye Edition',
             savedAt: new Date().toISOString(),
             data: planData()
         }, null, 2)], {

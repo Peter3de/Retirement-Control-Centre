@@ -76,3 +76,7 @@ This is an independent personal planning and monitoring tool, not financial, tax
 - Fixed: nonsense input (for example inflation of -100%) could print "Infinity" or "NaN". Inflation figures are now floored at -50% wherever they are used. A 400-round stress test of blank, negative, huge and non-numeric input across every field, in both languages, now passes.
 - Negative real return is shown in red.
 - The code now supports editions (used by the separate Family Budget Centre).
+
+**v5.4**
+- The Investable PPI figure now takes the same colour as its alert and the status key (100+ green, 95-100 yellow, 90-95 orange, under 90 red; grey before a baseline exists). Before, the number was always green even when an alert warned.
+- Credit wording: footer and printed report now credit the project owner and Claude (made by Anthropic) and state the app is not affiliated with Anthropic. The Turkish wording is updated to match.
