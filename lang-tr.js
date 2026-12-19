@@ -54,7 +54,7 @@ window.I18N.tr = {
   "Real Return": "Reel Getiri",
   "Net deposit rate minus inflation effect": "Net mevduat faizi eksi enflasyon etkisi",
   "Expense Coverage": "Gider Karşılama",
-  "Annual interest covers annual expenses": "Yıllık faiz, yıllık giderleri karşılar",
+  "Annual interest against today's annual expenses, before inflation": "Yıllık faiz, bugünkü yıllık giderlerle karşılaştırılır (enflasyon öncesi)",
   "Investable Capital": "Yatırım Sermayesi",
   "Key alerts": "Önemli uyarılar",
   "Monthly cash flow": "Aylık nakit akışı",
@@ -435,7 +435,7 @@ window.I18N.tr = {
   "Enter the date the deposit was placed or last renewed first.": "Önce mevduatın yatırıldığı veya son yenilendiği tarihi girin.",
   "investment": "yatırım amaçlı gayrimenkul",
   "The currency factor looks at how much the lira has lost against the dollar after removing cumulative inflation: 5% yellow, 10% orange, 20% red.": "Kur etkeni, birikimli enflasyon çıkarıldıktan sonra liranın dolar karşısında ne kadar değer kaybettiğine bakar: yüzde 5 sarı, yüzde 10 turuncu, yüzde 20 kırmızı.",
-  "Deposit in today's lira, with and without Sevilay’s income": "Bugünün lirasıyla mevduat, Sevilay’ın geliriyle ve gelirsiz",
+  "Deposit in today's lira (solid) and as a plain lira amount (dashed), with and without Sevilay’s income": "Bugünün lirasıyla mevduat (düz çizgi) ve düz lira tutarı olarak (kesikli çizgi), Sevilay’ın geliriyle ve gelirsiz",
   "TRY": "TL",
   "USD/OZ": "USD/ONS",
   "UNIT": "BİRİM",
@@ -450,5 +450,9 @@ window.I18N.tr = {
   "KEY": "ANAHTAR",
   "{1} (in {2} days)": "{1} ({2} gün sonra)",
   "{1} ({2} days ago)": "{1} ({2} gün önce)",
-  "Your bank": "Bankanız"
+  "Your bank": "Bankanız",
+  "Property": "Gayrimenkul",
+  "Items that lose value (tracked, not counted in net worth)": "Değer kaybeden kalemler (kayıt amaçlı, net varlığa dahil değil)",
+  "Vehicles and furnishings only lose value, so they are not counted as wealth, in Total net worth or in Total PPI. Enter them if you want a record.": "Araç ve eşya yalnızca değer kaybeder; bu yüzden servet olarak, Toplam net varlıkta veya Toplam SAGE’de sayılmaz. Kayıt tutmak isterseniz girin.",
+  "Solid lines: what the deposit buys, in today’s lira. Dashed lines: the plain lira amount. A falling solid line means interest after stopaj is below inflation, even while the lira amount grows.": "Düz çizgiler: mevduatın satın alabildiği, bugünün lirasıyla. Kesikli çizgiler: düz lira tutarı. Düz çizginin düşmesi, stopaj sonrası faizin enflasyonun altında kaldığı anlamına gelir; lira tutarı artsa bile."
 };

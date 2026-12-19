@@ -80,3 +80,8 @@ This is an independent personal planning and monitoring tool, not financial, tax
 **v5.4**
 - The Investable PPI figure now takes the same colour as its alert and the status key (100+ green, 95-100 yellow, 90-95 orange, under 90 red; grey before a baseline exists). Before, the number was always green even when an alert warned.
 - Credit wording: footer and printed report now credit the project owner and Claude (made by Anthropic) and state the app is not affiliated with Anthropic. The Turkish wording is updated to match.
+
+**v5.5**
+- Vehicle and furnishings only lose value, so they are no longer counted in Total net worth or Total PPI. They stay on the Assets screen under "Items that lose value" for your records, and the headline Investable PPI and the status colour never included them. The purchase-from-deposit entry still works for them.
+- Plan chart: the dashed lines now show the plain lira amount beside the solid lines (what the deposit buys in today's lira), with a sentence explaining that a falling solid line means interest after stopaj is below inflation even while the lira amount grows.
+- The Expense Coverage card now says it compares interest with today's expenses, before inflation.

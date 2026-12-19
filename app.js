@@ -91,10 +91,10 @@ function model() {
         uses = m('purchaseApartment') + m('purchaseVehicle') + m('purchaseFurnishings') + m('purchaseInvestment') + m('setupCosts') + m('cashReserve'),
         proposed = Math.max(funds - uses, 0),
         goldValue = n('goldGrams') > 0 && n('goldUsdOz') > 0 ? n('goldGrams') / 31.1034768 * n('goldUsdOz') * Math.max(n('usdTry'), 0) : m('gold'),
-        personal = m('apartment') + m('vehicle') + m('furnishings') + m('investment'),
+        personal = m('apartment') + m('investment'), // vehicle and furnishings only lose value, so they are not counted as wealth
         invest = m('deposits') + m('currentCash') + goldValue + m('usdHoldings') * Math.max(n('usdTry'), .0001),
         total = personal + invest,
-        bp = m('bApartment') + m('bVehicle') + m('bFurnishings') + m('bInvestment'),
+        bp = m('bApartment') + m('bInvestment'),
         bi = m('bDeposits') + m('bCash') + m('bGold') + m('bUsd') * Math.max(n('usdBase'), .0001),
         factor = cumFactor(),
         totalPpi = bp + bi > 0 ? total / ((bp + bi) * factor) * 100 : 0,
@@ -389,12 +389,12 @@ function project(x) {
     pjLast = { a, b };
     let tbl = '<table class="pj-table"><tr><th>Month</th><th>With Sevilay’s income</th><th>Without</th></tr>';
     for (let t = 3; t <= a.N; t += 3) tbl += `<tr><td>${t}</td><td>${TRY.format(a.rows[t-1].real)}</td><td>${TRY.format(b.rows[t-1].real)}</td></tr>`;
-    const hi = Math.max(...a.rows.concat(b.rows).map(r => r.real)),
+    const hi = Math.max(1, ...a.rows.concat(b.rows).map(r => Math.max(r.real, r.B))),
         X = i => 10 + i / Math.max(1, a.N - 1) * 280,
-        Y = v => 110 - v / Math.max(1, hi) * 100,
-        line = (r, c) => `<polyline fill="none" stroke="${c}" stroke-width="2" points="${r.rows.map((q, i) => X(i).toFixed(1) + ',' + Y(q.real).toFixed(1)).join(' ')}"/>`;
+        Y = v => 110 - v / hi * 100,
+        line = (r, key, c, dash) => `<polyline fill="none" stroke="${c}" stroke-width="${dash ? 1.2 : 2}"${dash ? ' stroke-dasharray="3 2" opacity=".8"' : ''} points="${r.rows.map((q, i) => X(i).toFixed(1) + ',' + Y(q[key]).toFixed(1)).join(' ')}"/>`;
     $('pjOut').innerHTML = `<h3>With Sevilay’s income</h3>${col(a)}<h3>Without Sevilay’s income</h3>${col(b)}<p class="note">Gross rate needed just to keep pace with ${(a.infl*100).toFixed(1)}% inflation after stopaj: about ${(a.infl*100/(1-a.w)).toFixed(1)}%. Planned transfers are in AUD and convert at today\u2019s AUD/TRY, weakening by the assumed depreciation (assuming AUD/USD stays unchanged). Expenses and property prices rise with inflation. Cash, gold and dollar holdings are not included.</p>${a.short > 0 ? `<p class="note">\u26a0 The deposit does not hold enough in month ${a.propM} for the property (short by ${TRY.format(a.short)}), so it is not bought in this projection.</p>` : ''}` + tbl + '</table><p class="note">Deposit in today\'s lira.</p>';
-    $('pjChart').innerHTML = `<svg viewBox="0 0 300 130" role="img" aria-label="Deposit in today's lira, with and without Sevilay’s income"><line x1="10" y1="110" x2="290" y2="110" stroke="#9aa8b8" stroke-width=".5"/>${line(b,'#c93434')}${line(a,'#178255')}<text x="10" y="9" font-size="8" fill="currentColor">${TRY.format(hi)}</text><text x="10" y="126" font-size="8" fill="currentColor">Month 1</text><text x="290" y="126" font-size="8" text-anchor="end" fill="currentColor">Month ${a.N}</text></svg><div class="pj-legend"><span class="pill green">With Sevilay’s income</span><span class="pill red">Without</span></div>`
+    $('pjChart').innerHTML = `<svg viewBox="0 0 300 130" role="img" aria-label="Deposit in today's lira (solid) and as a plain lira amount (dashed), with and without Sevilay’s income"><line x1="10" y1="110" x2="290" y2="110" stroke="#9aa8b8" stroke-width=".5"/>${line(b,'B','#c93434',1)}${line(a,'B','#178255',1)}${line(b,'real','#c93434')}${line(a,'real','#178255')}<text x="10" y="9" font-size="8" fill="currentColor">${TRY.format(hi)}</text><text x="10" y="126" font-size="8" fill="currentColor">Month 1</text><text x="290" y="126" font-size="8" text-anchor="end" fill="currentColor">Month ${a.N}</text></svg><div class="pj-legend"><span class="pill green">With Sevilay’s income</span><span class="pill red">Without</span></div><p class="note">Solid lines: what the deposit buys, in today’s lira. Dashed lines: the plain lira amount. A falling solid line means interest after stopaj is below inflation, even while the lira amount grows.</p>`
 }
 
 const GROUPS = ED.groups || [
@@ -779,7 +779,7 @@ function applyPlan(data) {
 $('exportData').onclick = () => {
     const blob = new Blob([JSON.stringify({
             app: 'Retirement Control Centre',
-            version: '5.4 Türkiye Edition',
+            version: '5.5 Türkiye Edition',
             savedAt: new Date().toISOString(),
             data: planData()
         }, null, 2)], {
