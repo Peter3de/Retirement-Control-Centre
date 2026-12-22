@@ -483,3 +483,9 @@ Object.assign(window.I18N.tr, {
   "Enter the dollars bought and the USD/TRY rate.": "Alınan dolar tutarını ve USD/TRY kurunu girin.",
   "Buy US${1} at {2} = {3}, paid from your term deposit?": "US${1}, {2} kuruyla = {3}; vadeli mevduatınızdan ödenerek alınsın mı?"
 });
+// ---------- v5.7 additions ----------
+Object.assign(window.I18N.tr, {
+  "{1} vs opening, after inflation": "Enflasyona göre düzeltilmiş açılışa göre {1}",
+  "No opening value yet": "Henüz açılış değeri yok",
+  "Investable PPI not established": "Yatırım SAGE belirlenmedi"
+});
