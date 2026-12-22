@@ -1,4 +1,4 @@
-const CACHE = 'rcc-v57-turkiye';
+const CACHE = 'rcc-v58-turkiye';
 const ASSETS = ['/', '/app.js', '/lang-tr.js', '/style.css', '/icon.svg', '/icon-180.png', '/manifest.webmanifest'];
 // Each file is cached on its own, so one missing or renamed file cannot stop the service worker installing.
 self.addEventListener('install', e => {
