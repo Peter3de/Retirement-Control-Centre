@@ -456,3 +456,30 @@ window.I18N.tr = {
   "Vehicles and furnishings only lose value, so they are not counted as wealth, in Total net worth or in Total PPI. Enter them if you want a record.": "Araç ve eşya yalnızca değer kaybeder; bu yüzden servet olarak, Toplam net varlıkta veya Toplam SAGE’de sayılmaz. Kayıt tutmak isterseniz girin.",
   "Solid lines: what the deposit buys, in today’s lira. Dashed lines: the plain lira amount. A falling solid line means interest after stopaj is below inflation, even while the lira amount grows.": "Düz çizgiler: mevduatın satın alabildiği, bugünün lirasıyla. Kesikli çizgiler: düz lira tutarı. Düz çizginin düşmesi, stopaj sonrası faizin enflasyonun altında kaldığı anlamına gelir; lira tutarı artsa bile."
 };
+// ---------- v5.6 additions (paste below everything else, after the closing "};") ----------
+Object.assign(window.I18N.tr, {
+  "All clear: Investable PPI is 100 or more (purchasing power held), real return is not negative, spending is within the safe level, and no currency is flagged.": "Her şey yolunda: Yatırım SAGE 100 veya üzeri (satın alma gücü korunuyor), reel getiri negatif değil, harcama güvenli sınır içinde ve kur uyarısı yok.",
+  "Watch: Investable PPI is 95 to 100, real return is slightly negative (0 to −2%), spending is above the safe level (it eats into the deposit’s buying power), or the dollar is up 5 to 10% against the lira after inflation.": "İzleyin: Yatırım SAGE 95 ile 100 arasında, reel getiri hafif negatif (0 ile −%2 arası), harcama güvenli sınırın üzerinde (mevduatın satın alma gücünü eritiyor) veya dolar, enflasyon sonrası liraya karşı yüzde 5 ile 10 arasında yükselmiş.",
+  "Urgent: two or more factors are red. A factor is red when PPI is below 90, real return is below −2%, or the dollar is up 20% or more after inflation.": "Acil: iki veya daha fazla etken kırmızı. SAGE 90’ın altındaysa, reel getiri −%2’nin altındaysa veya dolar enflasyon sonrası yüzde 20 ya da daha fazla yükselmişse bir etken kırmızıdır.",
+  "Interest left after inflation, against today's annual expenses": "Enflasyon sonrası kalan faiz, bugünkü yıllık giderlerle karşılaştırılır",
+  "Interest left after inflation, per month": "Enflasyon sonrası kalan faiz (aylık)",
+  "Interest left after inflation, per year": "Enflasyon sonrası kalan faiz (yıllık)",
+  "Safe monthly spending": "Güvenli aylık harcama",
+  "Room below the safe level": "Güvenli sınıra kalan pay",
+  "Above the safe level by": "Güvenli sınırı aşan tutar",
+  "Safe spending counts only the interest left after inflation, so the deposit keeps its buying power.": "Güvenli harcama yalnızca enflasyondan sonra kalan faizi sayar; böylece mevduat satın alma gücünü korur.",
+  "Within safe spending by {1}": "Güvenli harcama sınırının {1} altında",
+  "Above safe spending by {1}": "Güvenli harcama sınırının {1} üzerinde",
+  "Gross rate needed just to keep pace with {1}% inflation after stopaj: about {2}%. Planned transfers are in AUD and convert at today’s AUD/TRY, weakening by the assumed depreciation (assuming AUD/USD stays unchanged). Expenses, other income, rent and property prices rise with inflation. Other income counts from the month you move; rent from a property you already own counts from month 1. Cash, gold and dollar holdings are not included.": "Stopaj sonrası yüzde {1} enflasyona yetişmek için gereken brüt faiz: yaklaşık yüzde {2}. Planlı transferler AUD cinsindendir ve bugünkü AUD/TRY kuruyla çevrilir; kur, varsayılan değer kaybı kadar zayıflar (AUD/USD’nin değişmediği varsayılır). Giderler, diğer gelir, kira ve gayrimenkul fiyatları enflasyonla artar. Diğer gelir taşındığınız aydan itibaren sayılır; zaten sahip olduğunuz gayrimenkulün kirası 1. aydan itibaren sayılır. Nakit, altın ve dolar varlıkları dahil değildir.",
+  "gold": "altın",
+  "US dollars": "ABD doları",
+  "Buy {1} g of gold for about {2}, paid from your term deposit? (You hold {3} g now.)": "{1} g altın, yaklaşık {2} karşılığında vadeli mevduatınızdan ödenerek alınsın mı? (Şu an {3} g altınınız var.)",
+  "Enter the gold price and today's USD/TRY first.": "Önce altın fiyatını ve bugünkü USD/TRY kurunu girin.",
+  "Buy US dollars from the deposit": "Mevduattan ABD doları al",
+  "Moves the money out of the term deposit and into your USD holdings, so it is not counted twice.": "Parayı vadeli mevduattan USD varlıklarınıza taşır; böylece iki kez sayılmaz.",
+  "US dollars bought": "Alınan ABD doları",
+  "USD/TRY rate you got (blank = current rate)": "Aldığınız USD/TRY kuru (boş = güncel kur)",
+  "Record dollar purchase": "Dolar alımını kaydet",
+  "Enter the dollars bought and the USD/TRY rate.": "Alınan dolar tutarını ve USD/TRY kurunu girin.",
+  "Buy US${1} at {2} = {3}, paid from your term deposit?": "US${1}, {2} kuruyla = {3}; vadeli mevduatınızdan ödenerek alınsın mı?"
+});
