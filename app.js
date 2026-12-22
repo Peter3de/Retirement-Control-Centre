@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id),
     ids = inputs.map(x => x.id),
     def = Object.fromEntries(ids.filter(id => id !== 'syncPassphrase').map(id => [id, $(id).type === 'checkbox' ? $(id).checked : $(id).value]));
 const persistIds = ids.filter(id => !['file', 'password'].includes($(id).type) && !id.startsWith('qs'));
-const APP_VERSION = '5.6';
+const APP_VERSION = '5.7';
 const TRY = new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: 'TRY',
@@ -296,7 +296,7 @@ function calc() {
         reds = arr.filter(z => z === 'RED').length;
     let overall = pre || !complete ? 'GREY' : reds >= 2 ? 'RED' : reds === 1 || arr.includes('ORANGE') ? 'ORANGE' : arr.includes('YELLOW') ? 'YELLOW' : 'GREEN';
     const allAlerts = [
-            [`Investable PPI ${x.invPpi.toFixed(1)}`, x.bi <= 0 || x.invPpi >= 100],
+            [x.bi > 0 ? `Investable PPI ${x.invPpi.toFixed(1)}` : 'Investable PPI not established', x.bi <= 0 || x.invPpi >= 100],
             [`Real return ${x.real.toFixed(1)}%`, x.real >= 0],
             [`${x.surplus>=0?'Monthly surplus':'Monthly shortfall'} ${TRY.format(Math.abs(x.surplus))}`, x.surplus >= 0],
             [`${x.safeSurplus>=0?'Within safe spending by':'Above safe spending by'} ${TRY.format(Math.abs(x.safeSurplus))}`, x.safeSurplus >= 0],
@@ -321,7 +321,9 @@ function calc() {
     // v5.6: coverage uses only the interest left after inflation
     $('coverageKpi').textContent = x.annual ? `${(x.safeAnnualInterest/x.annual).toFixed(2)}×` : '—';
     $('investKpi').textContent = TRY.format(x.invest);
-    $('investChange').textContent = `${x.invest-x.bi>=0?'+':''}${TRY.format(x.invest-x.bi)} from opening`;
+    // v5.7: compare with the opening amount grown by inflation (same basis as Investable PPI)
+    const realGain = x.invest - x.bi * cumFactor();
+    $('investChange').textContent = x.bi > 0 ? `${realGain>=0?'+':''}${TRY.format(realGain)} vs opening, after inflation` : 'No opening value yet';
     $('goldCalcResult').innerHTML = row('Equivalent troy ounces', x.goldOz.toFixed(4)) + row('Spot value in USD', `US$${x.goldSpotUsd.toLocaleString('en-AU',{maximumFractionDigits:2})}`) + row('Spot market value in TRY', TRY.format(x.goldSpotTry)) + row('Estimated purchase cost in TRY', TRY.format(x.goldTotalTry));
     $('usdSafetySummary').innerHTML = row('TRY deposit', TRY.format(m('deposits'))) + row('Deposit value in USD', `US$${x.depositUsd.toLocaleString('en-AU',{maximumFractionDigits:0})}`) + row('USD value change', `${x.depositUsdChange>=0?'+':''}${x.depositUsdChange.toFixed(1)}%`) + row('USD safety-net share', `${x.usdSafetyShare.toFixed(1)}%`);
     $('usdStressWarning').hidden = x.stressValid;
@@ -759,11 +761,11 @@ function printReport() {
         timeStyle: 'short'
     });
     $('reportStatus').textContent = `Overall status: ${$('overall').textContent}`;
-    $('reportSummary').innerHTML = reportRow('Overall status', $('overall').textContent) + reportRow('Total net worth', TRY.format(x.total)) + reportRow('Investable capital', TRY.format(x.invest)) + reportRow('Total PPI', x.totalPpi.toFixed(1)) + reportRow('Investable PPI', x.invPpi.toFixed(1));
+    $('reportSummary').innerHTML = reportRow('Overall status', $('overall').textContent) + reportRow('Total net worth', TRY.format(x.total)) + reportRow('Investable capital', TRY.format(x.invest)) + reportRow('Total PPI', x.bp + x.bi > 0 ? x.totalPpi.toFixed(1) : 'Not established') + reportRow('Investable PPI', x.bi > 0 ? x.invPpi.toFixed(1) : 'Not established');
     $('reportCapital').innerHTML = reportRow('Apartment', TRY.format(m('apartment'))) + reportRow('Vehicle', TRY.format(m('vehicle'))) + reportRow('Furnishings', TRY.format(m('furnishings'))) + reportRow('Investment property', TRY.format(m('investment'))) + reportRow('Term deposit', TRY.format(m('deposits'))) + reportRow('Cash reserve', TRY.format(m('currentCash'))) + reportRow('Gold holdings', TRY.format(x.goldValue)) + reportRow('USD holdings', `US$${m('usdHoldings').toLocaleString('en-AU',{maximumFractionDigits:2})} / ${TRY.format(m('usdHoldings')*Math.max(n('usdTry'),0))}`);
     $('reportCash').innerHTML = reportRow('Monthly cash income', TRY.format(x.cashIn)) + reportRow('Monthly expenses', TRY.format(x.monthly)) + reportRow(x.surplus >= 0 ? 'Monthly surplus' : 'Monthly shortfall', TRY.format(Math.abs(x.surplus))) + (m('deposits') > 0 ? reportRow('Safe monthly spending', TRY.format(x.safeCashIn)) + reportRow(x.safeSurplus >= 0 ? 'Room below the safe level' : 'Above the safe level by', TRY.format(Math.abs(x.safeSurplus))) : '') + reportRow('Planned deposit rollover', TRY.format(x.roll));
     $('reportDeposit').innerHTML = reportRow('Institution', esc($('bankName').value || 'Not specified')) + reportRow('Current deposit', TRY.format(m('deposits'))) + reportRow('Net annual rate', `${x.netRate.toFixed(2)}%`) + reportRow('Deposit term', `${x.termDays} days`) + reportRow('Day-count basis', `${x.dayBasis} days`) + reportRow('Net interest at maturity', TRY.format(x.termInterest)) + reportRow('Annualised net interest', TRY.format(x.annualInterest)) + reportRow('Interest left after inflation, per year', TRY.format(x.safeAnnualInterest)) + reportRow('Exact real return', `${x.real.toFixed(2)}%`);
-    $('reportUsdSafety').innerHTML = reportRow('TRY deposit', TRY.format(m('deposits'))) + reportRow('Opening deposit in USD', `US$${x.openingDepositUsd.toLocaleString('en-AU',{maximumFractionDigits:0})}`) + reportRow('Current deposit in USD', `US$${x.depositUsd.toLocaleString('en-AU',{maximumFractionDigits:0})}`) + reportRow('USD value change', `${x.depositUsdChange.toFixed(1)}%`) + reportRow('USD/TRY break-even', x.usdBreakEvenRate.toFixed(2)) + reportRow('Stress USD/TRY', n('usdTryStress').toFixed(2)) + reportRow('USD safety-net share', `${x.usdSafetyShare.toFixed(1)}%`);
+    $('reportUsdSafety').innerHTML = reportRow('TRY deposit', TRY.format(m('deposits'))) + reportRow('Opening deposit in USD', x.openingDepositUsd > 0 ? `US$${x.openingDepositUsd.toLocaleString('en-AU',{maximumFractionDigits:0})}` : 'Not established') + reportRow('Current deposit in USD', `US$${x.depositUsd.toLocaleString('en-AU',{maximumFractionDigits:0})}`) + reportRow('USD value change', x.openingDepositUsd > 0 ? `${x.depositUsdChange>=0?'+':''}${x.depositUsdChange.toFixed(1)}%` : 'Not established') + reportRow('USD/TRY break-even', x.usdBreakEvenRate > 0 ? x.usdBreakEvenRate.toFixed(2) : 'Not established') + reportRow('Stress USD/TRY', x.stressValid ? x.stressRate.toFixed(2) : '—') + reportRow('USD safety-net share', `${x.usdSafetyShare.toFixed(1)}%`);
     $('reportEconomy').innerHTML = reportRow('Annual CPI', `${n('inflation').toFixed(2)}%`) + reportRow('Cumulative inflation', `${n('cumInflation').toFixed(2)}%`) + reportRow('USD/TRY', n('usdTry').toFixed(4));
     flushI18n();
     window.print()
