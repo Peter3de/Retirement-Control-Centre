@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id),
     ids = inputs.map(x => x.id),
     def = Object.fromEntries(ids.filter(id => id !== 'syncPassphrase').map(id => [id, $(id).type === 'checkbox' ? $(id).checked : $(id).value]));
 const persistIds = ids.filter(id => !['file', 'password'].includes($(id).type) && !id.startsWith('qs'));
+const APP_VERSION = '5.6';
 const TRY = new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: 'TRY',
@@ -32,6 +33,15 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
     m = id => pm($(id).value),
     n = id => parseFloat($(id).value) || 0,
     row = (a, b) => `<div class="row"><span>${a}</span><strong>${b}</strong></div>`;
+
+// v5.6: today's date in Türkiye as YYYY-MM-DD. toISOString() uses UTC, which is still "yesterday" in Türkiye until 03:00.
+function todayTR() {
+    try {
+        const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+        if (p.year && p.month && p.day) return `${p.year}-${p.month}-${p.day}`
+    } catch (e) {}
+    return new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10) // Türkiye is UTC+3 all year
+}
 
 function fmtEn(e) {
     if (e.classList.contains('foreignMoney')) return pm(e.value).toLocaleString('en-AU', {
@@ -105,9 +115,15 @@ function model() {
         termInterest = m('deposits') * netRate / 100 * termDays / dayBasis,
         annualInterest = m('deposits') * netRate / 100 * 365 / dayBasis,
         monthlyInterest = $('includeInterest').checked ? annualInterest / 12 : 0,
+        // v5.6 safe spending: only the interest left after inflation can be spent without the deposit losing buying power
+        inflationCost = m('deposits') * Math.max(0, inflPct('inflation')) / 100,
+        safeAnnualInterest = Math.max(0, annualInterest - inflationCost),
+        safeMonthlyInterest = $('includeInterest').checked ? safeAnnualInterest / 12 : 0,
         wifeCounted = m('wifeIncome') * Math.min(100, Math.max(0, n('wifeShare'))) / 100,
         cashIn = wifeCounted + m('otherIncome') + m('rentalIncome') + monthlyInterest,
         surplus = cashIn - monthly,
+        safeCashIn = cashIn - monthlyInterest + safeMonthlyInterest,
+        safeSurplus = safeCashIn - monthly,
         roll = surplus > 0 ? surplus * Math.min(100, Math.max(0, n('rollPercent'))) / 100 : 0,
         drawdown = surplus < 0 ? -surplus : 0,
         real = ((1 + netRate / 100) / (1 + inflPct('inflation') / 100) - 1) * 100,
@@ -163,9 +179,13 @@ function model() {
         annualInterest,
         termInterest,
         monthlyInterest,
+        safeAnnualInterest,
+        safeMonthlyInterest,
         cashIn,
+        safeCashIn,
         wifeCounted,
         surplus,
+        safeSurplus,
         roll,
         real,
         fx,
@@ -200,9 +220,8 @@ function renewal() {
         d = termDaysNow();
     if (!s || !(d > 0)) return null;
     const date = new Date(s + 'T00:00:00'),
-        today = new Date();
+        today = new Date(todayTR() + 'T00:00:00');
     date.setDate(date.getDate() + Math.round(d));
-    today.setHours(0, 0, 0, 0);
     return { date, days: Math.round((date - today) / 864e5) }
 }
 let qsDismissed = () => { try { return localStorage.getItem('rcc-qs') === '1' } catch (e) { return false } };
@@ -244,28 +263,34 @@ function familyQuick() {
     show('dashboard')
 }
 
+// names shown in the entries list for money moved out of the deposit into gold or dollars
+const OUT_NAMES = { gold: 'gold', usd: 'US dollars' };
+
 function calc() {
     $('withholding').readOnly = $('autoStopaj').checked;
     if ($('autoStopaj').checked) $('withholding').value = stopajFor(termDaysNow());
     const x = model(),
-        ren = renewal();
+        ren = renewal(),
+        hasDep = m('deposits') > 0;
     $('quickSetup').hidden = !((ED.id === 'family' ? x.monthly + x.cashIn + m('deposits') <= 0 : x.bi <= 0) && !qsDismissed());
     $('goldOzNote').textContent = n('goldGrams') > 0 ? `= ${(n('goldGrams') / 31.1034768).toFixed(2)} troy oz` : '';
     const over = Math.max(x.uses - x.funds, 0);
     const tl = topups();
-    $('topupList').innerHTML = tl.length ? tl.map(t => t.kind === 'out' ? row(`${esc(t.date)}: ${esc(t.what)} bought`, '−' + TRY.format(-t.try)) : row(`${esc(t.date)}: ${AUD.format(t.aud)} at ${t.rate}`, TRY.format(t.try))).join('') + row('Total received after the baseline', TRY.format(tl.filter(t => t.kind === 'in').reduce((a, t) => a + t.try, 0))) : '<p class="note">No entries yet.</p>';
+    $('topupList').innerHTML = tl.length ? tl.map(t => t.kind === 'out' ? row(`${esc(t.date)}: ${esc(OUT_NAMES[t.what] || t.what)} bought`, '−' + TRY.format(-t.try)) : row(`${esc(t.date)}: ${AUD.format(t.aud)} at ${t.rate}`, TRY.format(t.try))).join('') + row('Total received after the baseline', TRY.format(tl.filter(t => t.kind === 'in').reduce((a, t) => a + t.try, 0))) : '<p class="note">No entries yet.</p>';
     $('allocation').innerHTML = row('Starting capital in TRY', TRY.format(x.funds)) + row('Purchases, costs and reserve', TRY.format(x.uses)) + row('Proposed opening deposit', TRY.format(x.proposed)) + (over > 0 ? row('⚠ Purchases exceed funds by', TRY.format(over)) : '') + row('Difference from baseline deposit', TRY.format(m('bDeposits') - x.proposed));
     $('expenseResult').innerHTML = row('Monthly total', TRY.format(x.monthly)) + row('Annual total', TRY.format(x.annual));
-    $('depositResult').innerHTML = row('Selected deposit term', `${x.termDays} days`) + (ren ? row('Next renewal', ren.date.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) + (ren.days >= 0 ? ` (in ${ren.days} days)` : ` (${-ren.days} days ago)`)) : '') + row('Estimated net interest at maturity', TRY.format(x.termInterest)) + row('Monthly planning equivalent', TRY.format(x.monthlyInterest)) + row('Monthly cash income', TRY.format(x.cashIn)) + row('Monthly expenses', TRY.format(x.monthly)) + row(x.surplus >= 0 ? 'Unspent balance' : 'Shortfall', TRY.format(Math.abs(x.surplus))) + row('Rolled into deposit', TRY.format(x.roll)) + (x.drawdown > 0 ? row('Withdrawn from deposit to cover shortfall', TRY.format(x.drawdown)) : '') + row('Projected next deposit', TRY.format(Math.max(0, m('deposits') + x.roll - x.drawdown)));
+    $('depositResult').innerHTML = row('Selected deposit term', `${x.termDays} days`) + (ren ? row('Next renewal', ren.date.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) + (ren.days >= 0 ? ` (in ${ren.days} days)` : ` (${-ren.days} days ago)`)) : '') + row('Estimated net interest at maturity', TRY.format(x.termInterest)) + row('Monthly planning equivalent', TRY.format(x.monthlyInterest)) + row('Interest left after inflation, per month', TRY.format(x.safeAnnualInterest / 12)) + row('Monthly cash income', TRY.format(x.cashIn)) + row('Monthly expenses', TRY.format(x.monthly)) + row(x.surplus >= 0 ? 'Unspent balance' : 'Shortfall', TRY.format(Math.abs(x.surplus))) + row('Rolled into deposit', TRY.format(x.roll)) + (x.drawdown > 0 ? row('Withdrawn from deposit to cover shortfall', TRY.format(x.drawdown)) : '') + row('Projected next deposit', TRY.format(Math.max(0, m('deposits') + x.roll - x.drawdown)));
     $('currencyResult').innerHTML = x.fx.map(y => row(`${y.name}/TRY vs baseline`, `${y.change>=0?'+':''}${y.change.toFixed(1)}% nominal · ${y.real>=0?'+':''}${y.real.toFixed(1)}% real`)).join('') + '<p class="note">The currency factor looks at how much the lira has lost against the dollar after removing cumulative inflation: 5% yellow, 10% orange, 20% red.</p>';
     $('position').innerHTML = row('Day-one baseline', TRY.format(x.bp + x.bi)) + row('Inflation-adjusted baseline', TRY.format((x.bp + x.bi) * cumFactor())) + row('Current net worth', TRY.format(x.total)) + row('Total PPI (incl. personal assets)', x.bp + x.bi > 0 ? x.totalPpi.toFixed(1) : 'Not established');
-    $('cashflow').innerHTML = row('Monthly cash income', TRY.format(x.cashIn)) + row('Monthly expenses', TRY.format(x.monthly)) + row(x.surplus >= 0 ? 'Unspent surplus' : 'Shortfall', TRY.format(Math.abs(x.surplus))) + (x.wifeCounted > 0 ? row(x.surplus - x.wifeCounted >= 0 ? 'Surplus without Sevilay’s income' : 'Shortfall without Sevilay’s income', TRY.format(Math.abs(x.surplus - x.wifeCounted))) : '') + (ED.id === 'family' && m('deposits') <= 0 ? '' : row(x.drawdown > 0 ? 'Drawdown from term deposit' : 'Rollover to term deposit', TRY.format(x.drawdown > 0 ? x.drawdown : x.roll)));
+    $('cashflow').innerHTML = row('Monthly cash income', TRY.format(x.cashIn)) + row('Monthly expenses', TRY.format(x.monthly)) + row(x.surplus >= 0 ? 'Unspent surplus' : 'Shortfall', TRY.format(Math.abs(x.surplus))) + (hasDep ? row('Safe monthly spending', TRY.format(x.safeCashIn)) + row(x.safeSurplus >= 0 ? 'Room below the safe level' : 'Above the safe level by', TRY.format(Math.abs(x.safeSurplus))) : '') + (x.wifeCounted > 0 ? row(x.surplus - x.wifeCounted >= 0 ? 'Surplus without Sevilay’s income' : 'Shortfall without Sevilay’s income', TRY.format(Math.abs(x.surplus - x.wifeCounted))) : '') + (ED.id === 'family' && !hasDep ? '' : row(x.drawdown > 0 ? 'Drawdown from term deposit' : 'Rollover to term deposit', TRY.format(x.drawdown > 0 ? x.drawdown : x.roll))) + (hasDep ? '<p class="note">Safe spending counts only the interest left after inflation, so the deposit keeps its buying power.</p>' : '');
     $('assetSummary').innerHTML = row('Apartment', TRY.format(m('apartment'))) + row('Investment property', TRY.format(m('investment'))) + row('Term deposit', TRY.format(m('deposits'))) + row('Cash reserve', TRY.format(m('currentCash'))) + row('Gold', (n('goldGrams') > 0 ? n('goldGrams') + ' g · ' : '') + TRY.format(x.goldValue)) + row('USD holdings', `US$${m('usdHoldings').toLocaleString('en-AU',{maximumFractionDigits:2})} · ${TRY.format(m('usdHoldings')*Math.max(n('usdTry'),0))}`) + row('Total investable capital', TRY.format(x.invest)) + row('Total net worth', TRY.format(x.total));
     const complete = x.bi > 0, // the investable baseline is what PPI and status depend on; personal assets may legitimately be 0 for now
-        pre = $('startDate').value && new Date() < new Date($('startDate').value + 'T00:00:00');
+        pre = $('startDate').value && todayTR() < $('startDate').value;
     let base = 'GREY';
     if (complete && !pre) base = x.invPpi >= 100 ? 'GREEN' : x.invPpi >= 95 ? 'YELLOW' : x.invPpi >= 90 ? 'ORANGE' : 'RED';
-    let dep = x.real < 0 ? 'RED' : x.surplus < 0 ? 'ORANGE' : 'GREEN',
+    // v5.6 income & return: red only when the real return is below -2%; a slightly negative return (0 to -2%)
+    // or spending above the safe level (eating into the deposit's buying power) is yellow; a cash shortfall is orange
+    let dep = hasDep && x.real < -2 ? 'RED' : x.surplus < 0 ? 'ORANGE' : (hasDep && x.real < 0) || x.safeSurplus < 0 ? 'YELLOW' : 'GREEN',
         cur = x.usdReal < 5 ? 'GREEN' : x.usdReal < 10 ? 'YELLOW' : x.usdReal < 20 ? 'ORANGE' : 'RED'; // lira's real loss against the dollar since the baseline
     const arr = [base, dep, cur],
         reds = arr.filter(z => z === 'RED').length;
@@ -274,8 +299,9 @@ function calc() {
             [`Investable PPI ${x.invPpi.toFixed(1)}`, x.bi <= 0 || x.invPpi >= 100],
             [`Real return ${x.real.toFixed(1)}%`, x.real >= 0],
             [`${x.surplus>=0?'Monthly surplus':'Monthly shortfall'} ${TRY.format(Math.abs(x.surplus))}`, x.surplus >= 0],
+            [`${x.safeSurplus>=0?'Within safe spending by':'Above safe spending by'} ${TRY.format(Math.abs(x.safeSurplus))}`, x.safeSurplus >= 0],
             [x.weak ? 'Currency movement requires review' : 'Currency movement within range', !x.weak]
-        ].filter(a => ED.id !== 'family' || (!/^(Investable PPI|Currency movement)/.test(a[0]) && (m('deposits') > 0 || !/^Real return/.test(a[0])))).concat(ren && ren.days <= 7 ? [[ren.days >= 0 ? `Deposit renews in ${ren.days} day${ren.days===1?'':'s'}: check the new rate` : 'Renewal date has passed: update the date the deposit was placed', false]] : []),
+        ].filter(a => (hasDep || !/^(Real return|Within safe|Above safe)/.test(a[0])) && (ED.id !== 'family' || !/^(Investable PPI|Currency movement)/.test(a[0]))).concat(ren && ren.days <= 7 ? [[ren.days >= 0 ? `Deposit renews in ${ren.days} day${ren.days===1?'':'s'}: check the new rate` : 'Renewal date has passed: update the date the deposit was placed', false]] : []),
         mode = $('viewMode').value,
         detailed = mode === 'detailed',
         shownAlerts = detailed ? allAlerts : allAlerts.filter(a => !a[1]);
@@ -292,7 +318,8 @@ function calc() {
     $('statusDrivers').innerHTML = [['Purchasing power', base], ['Income & return', dep], ['Currency', cur]].map(([n, v]) => `<span class="pill ${v.toLowerCase()}">${n}: ${v}</span>`).join('') + (pre || !complete ? '<small class="note">Factors are shown for information; the overall colour stays grey until monitoring starts.</small>' : '');
     $('ppiKpi').textContent = x.bi > 0 ? x.invPpi.toFixed(1) : '—';
     $('realKpi').textContent = `${x.real>=0?'+':''}${x.real.toFixed(1)}%`;
-    $('coverageKpi').textContent = x.annual ? `${(x.annualInterest/x.annual).toFixed(2)}×` : '—';
+    // v5.6: coverage uses only the interest left after inflation
+    $('coverageKpi').textContent = x.annual ? `${(x.safeAnnualInterest/x.annual).toFixed(2)}×` : '—';
     $('investKpi').textContent = TRY.format(x.invest);
     $('investChange').textContent = `${x.invest-x.bi>=0?'+':''}${TRY.format(x.invest-x.bi)} from opening`;
     $('goldCalcResult').innerHTML = row('Equivalent troy ounces', x.goldOz.toFixed(4)) + row('Spot value in USD', `US$${x.goldSpotUsd.toLocaleString('en-AU',{maximumFractionDigits:2})}`) + row('Spot market value in TRY', TRY.format(x.goldSpotTry)) + row('Estimated purchase cost in TRY', TRY.format(x.goldTotalTry));
@@ -340,6 +367,10 @@ function pjRun(x, withWife) {
         propM = Math.round(n('pjPropMonth')),
         propCost = m('pjPropCost'),
         rent = m('pjRent'),
+        // v5.6: other income starts in the month you move and rises with inflation;
+        // rent from a property you already own counts from month 1 (a planned purchase uses the projection's own rent)
+        other = m('otherIncome'),
+        rentNow = m('investment') > 0 ? m('rentalIncome') : 0,
         tr = {};
     $('pjTransfers').value.split(',').forEach(p => {
         const [mo, amt] = p.split(':'),
@@ -355,22 +386,24 @@ function pjRun(x, withWife) {
     const rows = [];
     for (let t = 1; t <= N; t++) {
         const D = Math.pow(1 + infl, t / 12),
-            idx = $('pjWifeIdx').checked ? Math.pow(1 + infl, (t - 1) / 12) : 1;
+            grow = Math.pow(1 + infl, (t - 1) / 12),
+            idx = $('pjWifeIdx').checked ? grow : 1;
         if (tr[t]) {
             B += tr[t];
-            paidReal += tr[t] / Math.pow(1 + infl, (t - 1) / 12)
+            paidReal += tr[t] / grow
         }
         if (propM === t && propCost > 0) {
-            const c = propCost * Math.pow(1 + infl, (t - 1) / 12);
+            const c = propCost * grow;
             if (B >= c) {
                 B -= c;
                 bought = true
             } else short = c - B
         }
         B += B * ((t <= k ? n('pjRate1') : n('pjRate2')) / 100 * (1 - w)) / 12;
-        if (t >= move) B -= x.monthly * Math.pow(1 + infl, (t - 1) / 12) - m('otherIncome');
+        if (t >= move) B -= (x.monthly - other) * grow;
+        if (rentNow > 0) B += rentNow * grow;
         if (withWife && t >= wifeFrom) B += x.wifeCounted * idx;
-        if (bought && t > propM) B += rent * Math.pow(1 + infl, (t - 1) / 12);
+        if (bought && t > propM) B += rent * grow;
         if (B < 0) {
             B = 0;
             if (depleted === null) depleted = t
@@ -393,7 +426,7 @@ function project(x) {
         X = i => 10 + i / Math.max(1, a.N - 1) * 280,
         Y = v => 110 - v / hi * 100,
         line = (r, key, c, dash) => `<polyline fill="none" stroke="${c}" stroke-width="${dash ? 1.2 : 2}"${dash ? ' stroke-dasharray="3 2" opacity=".8"' : ''} points="${r.rows.map((q, i) => X(i).toFixed(1) + ',' + Y(q[key]).toFixed(1)).join(' ')}"/>`;
-    $('pjOut').innerHTML = `<h3>With Sevilay’s income</h3>${col(a)}<h3>Without Sevilay’s income</h3>${col(b)}<p class="note">Gross rate needed just to keep pace with ${(a.infl*100).toFixed(1)}% inflation after stopaj: about ${(a.infl*100/(1-a.w)).toFixed(1)}%. Planned transfers are in AUD and convert at today\u2019s AUD/TRY, weakening by the assumed depreciation (assuming AUD/USD stays unchanged). Expenses and property prices rise with inflation. Cash, gold and dollar holdings are not included.</p>${a.short > 0 ? `<p class="note">\u26a0 The deposit does not hold enough in month ${a.propM} for the property (short by ${TRY.format(a.short)}), so it is not bought in this projection.</p>` : ''}` + tbl + '</table><p class="note">Deposit in today\'s lira.</p>';
+    $('pjOut').innerHTML = `<h3>With Sevilay’s income</h3>${col(a)}<h3>Without Sevilay’s income</h3>${col(b)}<p class="note">Gross rate needed just to keep pace with ${(a.infl*100).toFixed(1)}% inflation after stopaj: about ${(a.infl*100/(1-a.w)).toFixed(1)}%. Planned transfers are in AUD and convert at today\u2019s AUD/TRY, weakening by the assumed depreciation (assuming AUD/USD stays unchanged). Expenses, other income, rent and property prices rise with inflation. Other income counts from the month you move; rent from a property you already own counts from month 1. Cash, gold and dollar holdings are not included.</p>${a.short > 0 ? `<p class="note">\u26a0 The deposit does not hold enough in month ${a.propM} for the property (short by ${TRY.format(a.short)}), so it is not bought in this projection.</p>` : ''}` + tbl + '</table><p class="note">Deposit in today\'s lira.</p>';
     $('pjChart').innerHTML = `<svg viewBox="0 0 300 130" role="img" aria-label="Deposit in today's lira (solid) and as a plain lira amount (dashed), with and without Sevilay’s income"><line x1="10" y1="110" x2="290" y2="110" stroke="#9aa8b8" stroke-width=".5"/>${line(b,'B','#c93434',1)}${line(a,'B','#178255',1)}${line(b,'real','#c93434')}${line(a,'real','#178255')}<text x="10" y="9" font-size="8" fill="currentColor">${TRY.format(hi)}</text><text x="10" y="126" font-size="8" fill="currentColor">Month 1</text><text x="290" y="126" font-size="8" text-anchor="end" fill="currentColor">Month ${a.N}</text></svg><div class="pj-legend"><span class="pill green">With Sevilay’s income</span><span class="pill red">Without</span></div><p class="note">Solid lines: what the deposit buys, in today’s lira. Dashed lines: the plain lira amount. A falling solid line means interest after stopaj is below inflation, even while the lira amount grows.</p>`
 }
 
@@ -546,6 +579,35 @@ try { // first visit: follow the browser's language
     if (!saved || !saved.lang) $('lang').value = ED.defaultLang || (/^tr\b/i.test(navigator.language || '') ? 'tr' : 'en')
 } catch (e) {}
 
+// ---------- v5.6 page updates ----------
+// Updated wording and the version number, applied here so index.html does not have to change for this release.
+// If a sentence is not found (for example after index.html is edited), nothing happens and the page text is kept.
+const RELABEL = [
+    ['All clear: Investable PPI is 100 or more (purchasing power held), real return is not negative with no monthly shortfall, and no currency is flagged.',
+        'All clear: Investable PPI is 100 or more (purchasing power held), real return is not negative, spending is within the safe level, and no currency is flagged.'],
+    ['Watch: Investable PPI is 95 to 100, or the dollar is up 5 to 10% against the lira after inflation.',
+        'Watch: Investable PPI is 95 to 100, real return is slightly negative (0 to −2%), spending is above the safe level (it eats into the deposit’s buying power), or the dollar is up 5 to 10% against the lira after inflation.'],
+    ['Urgent: two or more factors are red. A factor is red when PPI is below 90, real return is negative, or the dollar is up 20% or more after inflation.',
+        'Urgent: two or more factors are red. A factor is red when PPI is below 90, real return is below −2%, or the dollar is up 20% or more after inflation.'],
+    ["Annual interest against today's annual expenses, before inflation",
+        "Interest left after inflation, against today's annual expenses"]
+];
+(function relabel() {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let nd = w.nextNode(); nd; nd = w.nextNode()) {
+        const k = nd.nodeValue.trim();
+        for (const [a, b] of RELABEL)
+            if (k === a) { nd.nodeValue = nd.nodeValue.replace(a, b); break }
+        if (/\bv5\.5\b/.test(nd.nodeValue)) nd.nodeValue = nd.nodeValue.replace(/\bv5\.5\b/, 'v' + APP_VERSION)
+    }
+})();
+// Buying dollars from the deposit: moves the money so it is not counted twice (in the deposit AND in USD holdings)
+(function addUsdBuy() {
+    const host = $('usdSafetyDetail');
+    if (!host) return;
+    host.insertAdjacentHTML('afterend', '<div class="usd-buy"><h3>Buy US dollars from the deposit</h3><p class="note">Moves the money out of the term deposit and into your USD holdings, so it is not counted twice.</p><label>US dollars bought<input id="buyUsdAmt" type="text" inputmode="decimal" value="0"></label><label>USD/TRY rate you got (blank = current rate)<input id="buyUsdRate" type="text" inputmode="decimal" value=""></label><button type="button" id="buyUsd">Record dollar purchase</button></div>')
+})();
+
 load();
 setLang($('lang').value);
 document.querySelectorAll('.money').forEach(e => {
@@ -572,7 +634,7 @@ $('baselineLocked').onchange = () => {
 function topups() {
     try {
         const a = JSON.parse($('topupLog').value || '[]');
-        return Array.isArray(a) ? a.filter(t => t && typeof t === 'object' && isFinite(+t.try) && +t.try !== 0).slice(0, 200).map(t => ({ kind: t.kind === 'out' ? 'out' : 'in', what: String(t.what || '').slice(0, 20), date: String(t.date || '').slice(0, 10), aud: +t.aud || 0, rate: +t.rate || 0, fees: +t.fees || 0, try: +t.try, f: +t.f > 0 ? +t.f : 1, usd: +t.usd || 0 })) : []
+        return Array.isArray(a) ? a.filter(t => t && typeof t === 'object' && isFinite(+t.try) && +t.try !== 0).slice(0, 200).map(t => ({ kind: t.kind === 'out' ? 'out' : 'in', what: String(t.what || '').slice(0, 20), date: String(t.date || '').slice(0, 10), aud: +t.aud || 0, rate: +t.rate || 0, fees: +t.fees || 0, try: +t.try, f: +t.f > 0 ? +t.f : 1, usd: +t.usd || 0, g: +t.g || 0, u: +t.u || 0 })) : []
     } catch (e) { return [] }
 }
 const ASSET_FIELDS = { apartment: ['apartment', 'bApartment'], vehicle: ['vehicle', 'bVehicle'], furnishings: ['furnishings', 'bFurnishings'], investment: ['investment', 'bInvestment'] };
@@ -586,7 +648,7 @@ $('addTopup').onclick = () => {
     if (!(net > 0)) return alert('The fees exceed the amount received.');
     if (!confirm(`Add ${AUD.format(aud)} at ${rate} = ${TRY.format(net)} to your deposit and baseline?`)) return;
     const log = topups();
-    log.push({ kind: 'in', date: $('topupDate').value || new Date().toISOString().slice(0, 10), aud, rate, fees: m('topupFees'), try: net, f, usd: n('usdTry') });
+    log.push({ kind: 'in', date: $('topupDate').value || todayTR(), aud, rate, fees: m('topupFees'), try: net, f, usd: n('usdTry') });
     $('topupLog').value = JSON.stringify(log);
     $('deposits').value = TRY.format(m('deposits') + net);
     $('bDeposits').value = TRY.format(m('bDeposits') + net / f);
@@ -606,7 +668,7 @@ $('addOut').onclick = () => {
     if (amt > m('deposits')) return alert('That is more than your term deposit holds. Check the amount, or update the deposit balance first.');
     if (!confirm(`Move ${TRY.format(amt)} from your deposit into the ${what}?`)) return;
     const log = topups();
-    log.push({ kind: 'out', what, date: $('outDate').value || new Date().toISOString().slice(0, 10), try: -amt, f, usd: n('usdTry') });
+    log.push({ kind: 'out', what, date: $('outDate').value || todayTR(), try: -amt, f, usd: n('usdTry') });
     $('topupLog').value = JSON.stringify(log);
     $('deposits').value = TRY.format(m('deposits') - amt);
     $('bDeposits').value = TRY.format(Math.max(0, m('bDeposits') - amt / f));
@@ -626,6 +688,14 @@ $('undoTopup').onclick = () => {
     if (map) {
         $(map[0]).value = TRY.format(Math.max(0, m(map[0]) + t.try));
         $(map[1]).value = TRY.format(Math.max(0, m(map[1]) + t.try / t.f))
+    }
+    if (t.kind === 'out' && t.what === 'gold') {
+        $('goldGrams').value = Math.max(0, n('goldGrams') - t.g).toFixed(2);
+        $('bGold').value = TRY.format(Math.max(0, m('bGold') + t.try / t.f))
+    }
+    if (t.kind === 'out' && t.what === 'usd') {
+        $('usdHoldings').value = Math.max(0, m('usdHoldings') - t.u).toFixed(2);
+        $('bUsd').value = Math.max(0, m('bUsd') + t.try / t.f / Math.max(n('usdBase'), .0001)).toFixed(2)
     }
     $('topupLog').value = JSON.stringify(log);
     calc()
@@ -650,9 +720,9 @@ $('applySetup').onclick = () => {
     // Snapshot the market context at day one so later changes are measured from here
     $('usdBase').value = $('usdTry').value;
     if (n('latestCpi') > 0) $('baseCpi').value = $('latestCpi').value;
-    $('baselineDate').value = new Date().toISOString().slice(0, 10);
+    $('baselineDate').value = todayTR();
     $('topupLog').value = '[]';
-    if (!$('depositStart').value) $('depositStart').value = new Date().toISOString().slice(0, 10);
+    if (!$('depositStart').value) $('depositStart').value = todayTR();
     $('baselineLocked').checked = true;
     lock();
     calc();
@@ -670,7 +740,7 @@ function resetAll() {
     if (confirm('Reset all saved values?')) {
         persistIds.forEach(id => $(id).type === 'checkbox' ? $(id).checked = def[id] : $(id).value = def[id]);
         localStorage.removeItem('rcc-v40');
-    try { localStorage.removeItem('rcc-qs') } catch (e) {}
+        try { localStorage.removeItem('rcc-qs') } catch (e) {}
         document.querySelectorAll('.money').forEach(fmt);
         lock();
         calc()
@@ -691,20 +761,55 @@ function printReport() {
     $('reportStatus').textContent = `Overall status: ${$('overall').textContent}`;
     $('reportSummary').innerHTML = reportRow('Overall status', $('overall').textContent) + reportRow('Total net worth', TRY.format(x.total)) + reportRow('Investable capital', TRY.format(x.invest)) + reportRow('Total PPI', x.totalPpi.toFixed(1)) + reportRow('Investable PPI', x.invPpi.toFixed(1));
     $('reportCapital').innerHTML = reportRow('Apartment', TRY.format(m('apartment'))) + reportRow('Vehicle', TRY.format(m('vehicle'))) + reportRow('Furnishings', TRY.format(m('furnishings'))) + reportRow('Investment property', TRY.format(m('investment'))) + reportRow('Term deposit', TRY.format(m('deposits'))) + reportRow('Cash reserve', TRY.format(m('currentCash'))) + reportRow('Gold holdings', TRY.format(x.goldValue)) + reportRow('USD holdings', `US$${m('usdHoldings').toLocaleString('en-AU',{maximumFractionDigits:2})} / ${TRY.format(m('usdHoldings')*Math.max(n('usdTry'),0))}`);
-    $('reportCash').innerHTML = reportRow('Monthly cash income', TRY.format(x.cashIn)) + reportRow('Monthly expenses', TRY.format(x.monthly)) + reportRow(x.surplus >= 0 ? 'Monthly surplus' : 'Monthly shortfall', TRY.format(Math.abs(x.surplus))) + reportRow('Planned deposit rollover', TRY.format(x.roll));
-    $('reportDeposit').innerHTML = reportRow('Institution', esc($('bankName').value || 'Not specified')) + reportRow('Current deposit', TRY.format(m('deposits'))) + reportRow('Net annual rate', `${x.netRate.toFixed(2)}%`) + reportRow('Deposit term', `${x.termDays} days`) + reportRow('Day-count basis', `${x.dayBasis} days`) + reportRow('Net interest at maturity', TRY.format(x.termInterest)) + reportRow('Annualised net interest', TRY.format(x.annualInterest)) + reportRow('Exact real return', `${x.real.toFixed(2)}%`);
+    $('reportCash').innerHTML = reportRow('Monthly cash income', TRY.format(x.cashIn)) + reportRow('Monthly expenses', TRY.format(x.monthly)) + reportRow(x.surplus >= 0 ? 'Monthly surplus' : 'Monthly shortfall', TRY.format(Math.abs(x.surplus))) + (m('deposits') > 0 ? reportRow('Safe monthly spending', TRY.format(x.safeCashIn)) + reportRow(x.safeSurplus >= 0 ? 'Room below the safe level' : 'Above the safe level by', TRY.format(Math.abs(x.safeSurplus))) : '') + reportRow('Planned deposit rollover', TRY.format(x.roll));
+    $('reportDeposit').innerHTML = reportRow('Institution', esc($('bankName').value || 'Not specified')) + reportRow('Current deposit', TRY.format(m('deposits'))) + reportRow('Net annual rate', `${x.netRate.toFixed(2)}%`) + reportRow('Deposit term', `${x.termDays} days`) + reportRow('Day-count basis', `${x.dayBasis} days`) + reportRow('Net interest at maturity', TRY.format(x.termInterest)) + reportRow('Annualised net interest', TRY.format(x.annualInterest)) + reportRow('Interest left after inflation, per year', TRY.format(x.safeAnnualInterest)) + reportRow('Exact real return', `${x.real.toFixed(2)}%`);
     $('reportUsdSafety').innerHTML = reportRow('TRY deposit', TRY.format(m('deposits'))) + reportRow('Opening deposit in USD', `US$${x.openingDepositUsd.toLocaleString('en-AU',{maximumFractionDigits:0})}`) + reportRow('Current deposit in USD', `US$${x.depositUsd.toLocaleString('en-AU',{maximumFractionDigits:0})}`) + reportRow('USD value change', `${x.depositUsdChange.toFixed(1)}%`) + reportRow('USD/TRY break-even', x.usdBreakEvenRate.toFixed(2)) + reportRow('Stress USD/TRY', n('usdTryStress').toFixed(2)) + reportRow('USD safety-net share', `${x.usdSafetyShare.toFixed(1)}%`);
     $('reportEconomy').innerHTML = reportRow('Annual CPI', `${n('inflation').toFixed(2)}%`) + reportRow('Cumulative inflation', `${n('cumInflation').toFixed(2)}%`) + reportRow('USD/TRY', n('usdTry').toFixed(4));
     flushI18n();
     window.print()
 }
 $('printReport').onclick = printReport;
+// v5.6: gold bought with deposit money is taken out of the deposit, so it is not counted twice
 $('applyGold').onclick = () => {
     const x = model();
     if (x.goldOz <= 0) return alert('Enter a quantity to add.');
-    const g = x.goldOz * 31.1034768;
-    if (!confirm(`Add ${g.toFixed(2)} g of gold to your holdings (currently ${n('goldGrams').toFixed(2)} g)?`)) return;
+    const g = x.goldOz * 31.1034768,
+        cost = x.goldTotalTry,
+        f = cumFactor();
+    if (!(cost > 0)) return alert('Enter the gold price and today\'s USD/TRY first.');
+    if (cost > m('deposits')) return alert('That is more than your term deposit holds. Check the amount, or update the deposit balance first.');
+    if (!confirm(`Buy ${g.toFixed(2)} g of gold for about ${TRY.format(cost)}, paid from your term deposit? (You hold ${n('goldGrams').toFixed(2)} g now.)`)) return;
+    $('deposits').value = TRY.format(m('deposits') - cost);
     $('goldGrams').value = (n('goldGrams') + g).toFixed(2);
+    if (m('bDeposits') > 0) { // with a baseline: record it so it can be undone, and move the baseline the same way
+        const log = topups();
+        log.push({ kind: 'out', what: 'gold', date: todayTR(), try: -cost, f, usd: n('usdTry'), g: +g.toFixed(2) });
+        $('topupLog').value = JSON.stringify(log);
+        $('bDeposits').value = TRY.format(Math.max(0, m('bDeposits') - cost / f));
+        $('bGold').value = TRY.format(m('bGold') + cost / f)
+    }
+    $('goldQuantity').value = '0';
+    calc()
+};
+$('buyUsd').onclick = () => {
+    const usd = pm($('buyUsdAmt').value),
+        rate = pm($('buyUsdRate').value) > 0 ? pm($('buyUsdRate').value) : n('usdTry'),
+        cost = usd * rate,
+        f = cumFactor();
+    if (!(usd > 0 && rate > 0)) return alert('Enter the dollars bought and the USD/TRY rate.');
+    if (cost > m('deposits')) return alert('That is more than your term deposit holds. Check the amount, or update the deposit balance first.');
+    if (!confirm(`Buy US$${usd.toLocaleString('en-AU',{maximumFractionDigits:2})} at ${rate} = ${TRY.format(cost)}, paid from your term deposit?`)) return;
+    $('deposits').value = TRY.format(m('deposits') - cost);
+    $('usdHoldings').value = (m('usdHoldings') + usd).toFixed(2);
+    if (m('bDeposits') > 0) {
+        const log = topups();
+        log.push({ kind: 'out', what: 'usd', date: todayTR(), try: -cost, f, usd: rate, u: usd });
+        $('topupLog').value = JSON.stringify(log);
+        $('bDeposits').value = TRY.format(Math.max(0, m('bDeposits') - cost / f));
+        $('bUsd').value = (m('bUsd') + cost / f / Math.max(n('usdBase'), .0001)).toFixed(2)
+    }
+    $('buyUsdAmt').value = '0';
+    $('buyUsdRate').value = '';
     calc()
 };
 async function goldPrice(force) {
@@ -779,7 +884,7 @@ function applyPlan(data) {
 $('exportData').onclick = () => {
     const blob = new Blob([JSON.stringify({
             app: 'Retirement Control Centre',
-            version: '5.5 Türkiye Edition',
+            version: APP_VERSION + ' Türkiye Edition',
             savedAt: new Date().toISOString(),
             data: planData()
         }, null, 2)], {
