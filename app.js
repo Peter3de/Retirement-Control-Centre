@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id),
     ids = inputs.map(x => x.id),
     def = Object.fromEntries(ids.filter(id => id !== 'syncPassphrase').map(id => [id, $(id).type === 'checkbox' ? $(id).checked : $(id).value]));
 const persistIds = ids.filter(id => !['file', 'password'].includes($(id).type) && !id.startsWith('qs'));
-const APP_VERSION = '5.8';
+const APP_VERSION = '5.9';
 const TRY = new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: 'TRY',
@@ -695,7 +695,7 @@ const RELABEL = [
         const k = nd.nodeValue.trim();
         for (const [a, b] of RELABEL)
             if (k === a) { nd.nodeValue = nd.nodeValue.replace(a, b); break }
-        if (/\bv5\.[5-7]\b/.test(nd.nodeValue)) nd.nodeValue = nd.nodeValue.replace(/\bv5\.[5-7]\b/, 'v' + APP_VERSION)
+        if (/\bv5\.[5-8]\b/.test(nd.nodeValue)) nd.nodeValue = nd.nodeValue.replace(/\bv5\.[5-8]\b/, 'v' + APP_VERSION)
     }
 })();
 // Buying dollars from the deposit: moves the money so it is not counted twice (in the deposit AND in USD holdings)
