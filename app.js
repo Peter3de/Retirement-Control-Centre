@@ -851,6 +851,37 @@ function resetAll() {
     }
 }
 $('resetSettings').onclick = resetAll;
+// v5.8: clear buttons. "Reset" restores the sample figures; these give a blank start.
+(function addClearButtons() {
+    const host = $('expenseResult');
+    if (host && !$('clearExpenses')) host.insertAdjacentHTML('afterend', '<button id="clearExpenses" class="secondary" type="button">Clear all expenses</button>');
+    const r = $('resetSettings');
+    if (r && !$('clearAll')) {
+        r.textContent = 'Reset to sample figures';
+        r.className = 'secondary';
+        r.insertAdjacentHTML('afterend', ' <button id="clearAll" class="danger" type="button">Clear all my figures (start blank)</button>');
+    }
+})();
+$('clearExpenses').onclick = () => {
+    if (!confirm('Set every expense, including the yearly insurance amounts, to 0?')) return;
+    document.querySelectorAll('#expenses .expense').forEach(e => e.value = '0');
+    document.querySelectorAll('#expenses .money').forEach(fmt);
+    calc()
+};
+$('clearAll').onclick = () => {
+    if (confirm('Download a backup before clearing? (Recommended)')) $('exportData').onclick();
+    if (!confirm('Clear ALL your figures: assets, baseline, expenses, income, super, ETFs, the entries list and projection inputs? Rates, deposit settings, language and sync settings are kept. This cannot be undone without a backup.')) return;
+    $('baselineLocked').checked = false;
+    lock();
+    document.querySelectorAll('input.money').forEach(e => e.value = '0');
+    ['goldGrams', 'goldQuantity', 'bEtf', 'etfBuyUsd', 'buyUsdAmt', 'topupRate', 'cumInflation', 'baseCpi', 'pjPropMonth'].forEach(id => { if ($(id)) $(id).value = '0' });
+    ['baselineDate', 'depositStart', 'topupDate', 'outDate', 'superStart', 'pjTransfers', 'buyUsdRate', 'etfBuyRate'].forEach(id => { if ($(id)) $(id).value = '' });
+    $('topupLog').value = '[]';
+    try { localStorage.removeItem('rcc-qs') } catch (e) {}
+    document.querySelectorAll('.money').forEach(fmt);
+    calc();
+    show('dashboard')
+};
 
 function reportRow(a, b) {
     return `<div class="report-row"><span>${a}</span><strong>${b}</strong></div>`
